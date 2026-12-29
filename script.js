@@ -35,6 +35,13 @@ const gameOverDialog = document.querySelector("#game-over-dialog");
 const gameOverMessage = document.querySelector("#game-over-message");
 const restartGameButton = document.querySelector("#restart-game-button");
 const returnTitleButton = document.querySelector("#return-title-button");
+const finalVictoryDialog = document.querySelector("#final-victory-dialog");
+const victoryScore = document.querySelector("#victory-score");
+const victoryTime = document.querySelector("#victory-time");
+const victoryLives = document.querySelector("#victory-lives");
+const victoryPulses = document.querySelector("#victory-pulses");
+const replayFinalButton = document.querySelector("#replay-final-button");
+const victoryReturnButton = document.querySelector("#victory-return-button");
 const tutorialGuide = document.querySelector("#tutorial-guide");
 const tutorialLevelLabel = document.querySelector("#tutorial-level-label");
 const tutorialStepNumber = document.querySelector("#tutorial-step-number");
@@ -74,10 +81,10 @@ const ANODE_WARNING_TEMPERATURE = 75;
 const ANODE_DANGER_TEMPERATURE = 100;
 const ANODE_MAX_TEMPERATURE = 120;
 const anodeDefinitions = [
-  { key: "upper", label: "ANODE A", output: upperAnodeTemperature, x: 0.37, levelFourX: 0.29, height: 0.19, baseRate: 0.72, levelFourHeat: 1 },
-  { key: "lower", label: "ANODE B", output: lowerAnodeTemperature, x: 0.63, levelFourX: 0.43, height: 0.22, baseRate: 0.76, levelFourHeat: 1.08 },
-  { key: "left", label: "ANODE C", output: extraAnodeTemperatureC, row: extraAnodeReadingC, x: 0.46, levelFourX: 0.57, height: 0.17, baseRate: 0.78, levelFourHeat: 1.18 },
-  { key: "right", label: "ANODE D", output: extraAnodeTemperatureD, row: extraAnodeReadingD, x: 0.54, levelFourX: 0.71, height: 0.2, baseRate: 0.82, levelFourHeat: 1.3 },
+  { key: "upper", label: "ANODE A", output: upperAnodeTemperature, x: 0.37, expandedX: 0.29, height: 0.19, baseRate: 0.72, expandedHeat: 1 },
+  { key: "lower", label: "ANODE B", output: lowerAnodeTemperature, x: 0.63, expandedX: 0.43, height: 0.22, baseRate: 0.76, expandedHeat: 1.08 },
+  { key: "left", label: "ANODE C", output: extraAnodeTemperatureC, row: extraAnodeReadingC, x: 0.46, expandedX: 0.57, height: 0.17, baseRate: 0.78, expandedHeat: 1.18 },
+  { key: "right", label: "ANODE D", output: extraAnodeTemperatureD, row: extraAnodeReadingD, x: 0.54, expandedX: 0.71, height: 0.2, baseRate: 0.82, expandedHeat: 1.3 },
 ];
 const MISSION_DURATION = 120;
 const STARTING_LIVES = 3;
@@ -161,6 +168,20 @@ function endGame(reason) {
     ? "The mission timer expired before the experiment was complete."
     : "All three lives have been lost. The laboratory is shutting down.";
   gameOverDialog.showModal();
+}
+
+function showFinalVictory() {
+  if (gameOver) return;
+  gameOver = true;
+  heldMovementKeys.clear();
+  if (animationFrame) cancelAnimationFrame(animationFrame);
+  animationFrame = 0;
+  lastAnimationTime = 0;
+  victoryScore.textContent = formatScore(score);
+  victoryTime.textContent = formatTime(timeRemaining);
+  victoryLives.textContent = String(lives);
+  victoryPulses.textContent = String(Math.floor(empCycleElapsed / getEmpInterval()));
+  finalVictoryDialog.showModal();
 }
 
 function loseLife(reason) {
@@ -332,6 +353,66 @@ const levels = [
       lowerMirrorBounds: { minX: 0.7, maxX: 0.77, minY: 0.58, maxY: 0.76 },
     },
   },
+  {
+    number: "05", name: "FINAL INTERFEROMETER CHALLENGE", target: 43,
+    empInterval: 9,
+    cancellationTolerance: 0.08,
+    anodeHeatMultiplier: 1.55,
+    anodeCoolingSpeed: 0.65,
+    anodeCoolingRate: 0.55,
+    description: "Use all three arm switches, survive an EMP pulse, cool four anodes, cancel one ripple, then lock the fringe through the final branching maze.",
+    phaseGoal: "Final sequence: use every switch, survive one EMP pulse, cancel a ripple, keep anodes below critical, then lock the fringe.",
+    tutorial: [
+      {
+        title: "Bring every path online",
+        copy: "BS 03 splits a third route. Use the upper, lower, and BRANCH C switches; steer the paths through the maze and balance the main arms.",
+      },
+      {
+        title: "Survive the EMP cycle",
+        copy: "After a switch is used, EMP pulses every 9 seconds. It warns for 3 seconds, then locks the most recently used switch for 5 seconds.",
+      },
+      {
+        title: "Keep four anodes under control",
+        copy: "All four anodes heat quickly. Drop wave speed below 0.65× to cool them; critical heat costs a life.",
+      },
+      {
+        title: "Cancel, then lock",
+        copy: "First cancel a ripple within the narrow phase window. Then align the fringe and lock it before time or lives run out.",
+      },
+    ],
+    layout: {
+      walls: [
+        { x: 0.53, blocks: [[0.14, 0.2], [0.29, 0.7], [0.79, 0.9]] },
+        { x: 0.6, blocks: [[0.14, 0.36], [0.43, 0.5], [0.68, 0.9]] },
+        { x: 0.67, blocks: [[0.14, 0.26], [0.34, 0.62], [0.77, 0.9]] },
+        { x: 0.74, blocks: [[0.14, 0.35], [0.43, 0.51], [0.69, 0.9]] },
+        { x: 0.79, blocks: [[0.14, 0.21], [0.31, 0.72], [0.8, 0.9]] },
+      ],
+      upperIn: [
+        { x: 0.5, y: 0.25 }, { x: 0.57, y: 0.25 }, { x: 0.57, y: 0.62 }, { x: 0.61, y: 0.62 },
+      ],
+      upperBranchMain: [
+        { x: 0.65, y: 0.68 }, { x: 0.71, y: 0.68 }, { x: 0.71, y: 0.6 },
+        { x: 0.77, y: 0.6 }, { x: 0.77, y: 0.25 },
+      ],
+      branchRoute: [
+        { x: 0.72, y: 0.6 }, { x: 0.77, y: 0.6 }, { x: 0.77, y: 0.76 }, { x: 0.81, y: 0.76 },
+      ],
+      branchSplitterBounds: { minX: 0.62, maxX: 0.66, minY: 0.59, maxY: 0.66 },
+      branchMirrorBounds: { minX: 0.68, maxX: 0.73, minY: 0.63, maxY: 0.73 },
+      upperOut: [{ x: 0.81, y: 0.25 }, { x: 0.81, y: 0.52 }],
+      lowerIn: [
+        { x: 0.5, y: 0.75 }, { x: 0.57, y: 0.75 }, { x: 0.57, y: 0.6 },
+        { x: 0.61, y: 0.6 }, { x: 0.64, y: 0.6 }, { x: 0.64, y: 0.3 },
+        { x: 0.71, y: 0.3 }, { x: 0.71, y: 0.6 }, { x: 0.77, y: 0.6 }, { x: 0.77, y: 0.76 },
+      ],
+      lowerOut: [{ x: 0.81, y: 0.76 }],
+      splitterBounds: { minX: 0.38, maxX: 0.51, minY: 0.4, maxY: 0.64 },
+      recombinerBounds: { minX: 0.81, maxX: 0.88, minY: 0.42, maxY: 0.62 },
+      upperMirrorBounds: { minX: 0.76, maxX: 0.8, minY: 0.21, maxY: 0.29 },
+      lowerMirrorBounds: { minX: 0.76, maxX: 0.8, minY: 0.72, maxY: 0.79 },
+    },
+  },
 ];
 const splitter = { x: 0.5, y: 0.52, targetX: 0.5, targetY: 0.52 };
 const upperMirror = { x: 0.72, y: 0.3, targetX: 0.72, targetY: 0.3 };
@@ -344,8 +425,8 @@ const opticalNodes = [
   { node: upperMirror, label: "MIRROR A", type: "mirror", color: "#ad8bff", bounds: { minX: 0.55, maxX: 0.77, minY: 0.2, maxY: 0.41 } },
   { node: lowerMirror, label: "MIRROR B", type: "mirror", color: "#ffc879", bounds: { minX: 0.55, maxX: 0.77, minY: 0.63, maxY: 0.83 } },
   { node: recombiner, label: "BS 02", type: "splitter", color: "#77f6e1", bounds: { minX: 0.75, maxX: 0.88, minY: 0.42, maxY: 0.62 } },
-  { node: branchSplitter, label: "BS 03", type: "splitter", color: "#ffc879", levelIndex: 1, bounds: { minX: 0.62, maxX: 0.655, minY: 0.36, maxY: 0.44 } },
-  { node: branchMirror, label: "MIRROR C", type: "mirror", color: "#ffc879", levelIndex: 1, bounds: { minX: 0.69, maxX: 0.75, minY: 0.36, maxY: 0.44 } },
+  { node: branchSplitter, label: "BS 03", type: "splitter", color: "#ffc879", levelIndices: [1, 4], bounds: { minX: 0.62, maxX: 0.655, minY: 0.36, maxY: 0.44 } },
+  { node: branchMirror, label: "MIRROR C", type: "mirror", color: "#ffc879", levelIndices: [1, 4], bounds: { minX: 0.69, maxX: 0.75, minY: 0.36, maxY: 0.44 } },
 ];
 let activeNode = splitter;
 const channelPhases = [0, 0.23, 0.46, 0.69];
@@ -360,6 +441,8 @@ let upperArmReversed = false;
 let lowerArmReversed = false;
 let branchArmReversed = false;
 let lastUsedArm = null;
+const usedArmSwitches = new Set();
+let finalCancellationAchieved = false;
 let empCycleArmed = false;
 let empCycleElapsed = 0;
 let empLockedArm = null;
@@ -505,7 +588,7 @@ function updateEmpPulse(delta) {
 }
 
 function getActiveAnodes() {
-  return activeLevel === 3 ? anodeDefinitions : anodeDefinitions.slice(0, 2);
+  return activeLevel >= 3 ? anodeDefinitions : anodeDefinitions.slice(0, 2);
 }
 
 function getAnodeSeverity() {
@@ -518,7 +601,7 @@ function getAnodeSeverity() {
 function updateAnodeMonitor() {
   const severity = getAnodeSeverity();
   const activeAnodes = getActiveAnodes();
-  const multipleAnodes = activeLevel === 3;
+  const multipleAnodes = activeLevel >= 3;
   extraAnodeReadingC.hidden = !multipleAnodes;
   extraAnodeReadingD.hidden = !multipleAnodes;
   const values = activeAnodes.map(({ key, output, row, label }) => {
@@ -550,11 +633,11 @@ function updateAnodeTemperatures(delta, speed) {
   const previousSeverity = getAnodeSeverity();
   const level = levels[activeLevel];
   getActiveAnodes().forEach((anode) => {
-    const levelFourHeat = activeLevel === 3 ? anode.levelFourHeat : 1;
+    const expandedHeat = activeLevel >= 3 ? anode.expandedHeat : 1;
     const cooling = level.anodeCoolingSpeed !== undefined && speed < level.anodeCoolingSpeed;
     const rate = cooling
-      ? -level.anodeCoolingRate * levelFourHeat
-      : (anode.baseRate + speed * 0.52) * (level.anodeHeatMultiplier || 1) * levelFourHeat;
+      ? -level.anodeCoolingRate * expandedHeat
+      : (anode.baseRate + speed * 0.52) * (level.anodeHeatMultiplier || 1) * expandedHeat;
     anodeTemperatures[anode.key] = constrain(
       anodeTemperatures[anode.key] + delta * rate,
       ANODE_START_TEMPERATURE,
@@ -615,6 +698,7 @@ function setArmWaveDirection(arm, reversed) {
   if (arm === "upper") upperArmReversed = reversed;
   else if (arm === "lower") lowerArmReversed = reversed;
   else branchArmReversed = reversed;
+  usedArmSwitches.add(arm);
   lastUsedArm = arm;
   if (!empCycleArmed) {
     empCycleArmed = true;
@@ -652,7 +736,9 @@ function measureArmDifference() {
 }
 
 function getVisibleOpticalNodes() {
-  return opticalNodes.filter((item) => item.levelIndex === undefined || item.levelIndex === activeLevel);
+  return opticalNodes.filter((item) => item.levelIndex === undefined
+    || item.levelIndex === activeLevel
+    || item.levelIndices && item.levelIndices.includes(activeLevel));
 }
 
 function configureLevelNodeBounds() {
@@ -992,9 +1078,9 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
 
   getActiveAnodes().forEach((anode) => {
     const temperature = anodeTemperatures[anode.key];
-    const x = activeLevel === 3 ? anode.levelFourX : anode.x;
+    const x = activeLevel >= 3 ? anode.expandedX : anode.x;
     const color = getAnodeColor(temperature);
-    if (activeLevel === 3 && temperature >= ANODE_WARNING_TEMPERATURE) {
+    if (activeLevel >= 3 && temperature >= ANODE_WARNING_TEMPERATURE) {
       const heat = Math.min(1, (temperature - ANODE_WARNING_TEMPERATURE)
         / (ANODE_DANGER_TEMPERATURE - ANODE_WARNING_TEMPERATURE));
       ctx.save();
@@ -1013,7 +1099,7 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
       ctx.restore();
     }
     drawTube(x, color, color, h * anode.height, temperature);
-    if (activeLevel === 3) {
+    if (activeLevel >= 3) {
       ctx.fillStyle = color;
       ctx.font = `${Math.max(6, Math.round(w * 0.01))}px monospace`;
       ctx.textAlign = "center";
@@ -1453,13 +1539,17 @@ function showGame() {
   phaseGoal.textContent = levels[activeLevel].phaseGoal || defaultPhaseGoal;
   phaseControl.value = "50";
   phaseValue.value = "50%";
+  const branchNodeStarts = activeLevel === 4
+    ? [[branchSplitter, 0.64, 0.62], [branchMirror, 0.7, 0.68]]
+    : [[branchSplitter, 0.64, 0.4], [branchMirror, 0.72, 0.4]];
+  const mirrorNodeStarts = activeLevel === 4
+    ? [[upperMirror, 0.78, 0.25], [lowerMirror, 0.78, 0.76]]
+    : [[upperMirror, 0.72, 0.3], [lowerMirror, 0.72, 0.74]];
   [
     [splitter, 0.5, 0.52],
-    [upperMirror, 0.72, 0.3],
-    [lowerMirror, 0.72, 0.74],
+    ...mirrorNodeStarts,
     [recombiner, 0.82, 0.52],
-    [branchSplitter, 0.64, 0.4],
-    [branchMirror, 0.72, 0.4],
+    ...branchNodeStarts,
   ].forEach(([node, x, y]) => {
     node.x = x;
     node.y = y;
@@ -1473,8 +1563,10 @@ function showGame() {
   upperArmReversed = false;
   lowerArmReversed = false;
   branchArmReversed = false;
-  branchFlowSwitch.hidden = activeLevel !== 1;
+  branchFlowSwitch.hidden = activeLevel !== 1 && activeLevel !== 4;
   lastUsedArm = null;
+  usedArmSwitches.clear();
+  finalCancellationAchieved = false;
   empCycleArmed = false;
   empCycleElapsed = 0;
   empLockedArm = null;
@@ -1518,7 +1610,9 @@ function showGame() {
       ? "Multi-wave Array ready — route all three optical paths and watch for EMP warnings."
       : activeLevel === 2
         ? "EMP Laboratory ready — watch the faster pulse cycle and align cancellation precisely."
-        : "Overheating Chamber ready — monitor four anodes and adjust wave speed before they go critical.";
+        : activeLevel === 3
+          ? "Overheating Chamber ready — monitor four anodes and adjust wave speed before they go critical."
+          : "Final Interferometer Challenge ready — engage every path and survive the chamber systems.";
   gameMessage.classList.remove("success");
   resizeLabCanvas();
   drawMeter(Number(phaseControl.value));
@@ -1617,6 +1711,7 @@ cancelButton.addEventListener("click", () => {
   }
 
   cancellationAwarded = true;
+  if (activeLevel === 4) finalCancellationAchieved = true;
   cancellationRipple = { startedAt: performance.now(), duration: 1100 };
   awardPoints(100);
   gameMessage.textContent = "RIPPLE CANCELLED — +100 POINTS.";
@@ -1656,12 +1751,42 @@ lockButton.addEventListener("click", () => {
     gameMessage.textContent = "Adjust the mirror nodes until both optical arms are balanced.";
     gameMessage.classList.remove("success");
   } else if (phaseError <= 0.3) {
-    gameMessage.textContent = `FRINGE LOCKED — ${levels[activeLevel].name} complete.`;
-    gameMessage.classList.add("success");
+    const allSwitchesUsed = ["upper", "lower", "branch"].every((arm) => usedArmSwitches.has(arm));
+    if (activeLevel === 4 && !allSwitchesUsed) {
+      gameMessage.textContent = "Activate the upper, lower, and BRANCH C switches before the final lock.";
+      gameMessage.classList.remove("success");
+    } else if (activeLevel === 4 && empCycleElapsed < getEmpInterval()) {
+      gameMessage.textContent = "Survive one complete EMP pulse before locking the final fringe.";
+      gameMessage.classList.remove("success");
+    } else if (activeLevel === 4 && !finalCancellationAchieved) {
+      gameMessage.textContent = "Cancel one ripple successfully before locking the final fringe.";
+      gameMessage.classList.remove("success");
+    } else if (activeLevel === 4 && getAnodeSeverity() === "danger") {
+      gameMessage.textContent = "Cool the critical anodes below 100°C before locking the final fringe.";
+      gameMessage.classList.remove("success");
+    } else {
+      gameMessage.textContent = `FRINGE LOCKED — ${levels[activeLevel].name} complete.`;
+      gameMessage.classList.add("success");
+      if (activeLevel === 4) showFinalVictory();
+    }
   } else {
     gameMessage.textContent = "Not quite. Tune the filament until the waves align.";
     gameMessage.classList.remove("success");
   }
+});
+
+replayFinalButton.addEventListener("click", () => {
+  finalVictoryDialog.close();
+  showGame();
+});
+
+victoryReturnButton.addEventListener("click", () => {
+  finalVictoryDialog.close();
+  backButton.click();
+});
+
+finalVictoryDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
 });
 
 drawMeter(Number(phaseControl.value));

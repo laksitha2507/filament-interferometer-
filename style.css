@@ -400,6 +400,29 @@ h1 em { font-size: .73em; }
 .instructions-dialog .eyebrow { margin-right: 22px; font-size: 8px; }
 .instructions-dialog h2 { font-size: clamp(37px, 7vw, 52px); }
 .dialog-intro { margin: 12px 0 23px; color: #aab5ce; font-size: 13px; line-height: 1.65; }
+.final-victory-dialog {
+  border-color: rgb(119 246 225 / 55%);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(119 246 225 / 17%), transparent 48%),
+    #0b1021;
+  box-shadow: 0 25px 100px rgb(0 0 0 / 65%), 0 0 55px rgb(119 246 225 / 18%);
+}
+.final-victory-dialog h2 em { text-shadow: 0 0 22px rgb(119 246 225 / 45%); }
+.victory-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0;
+}
+.victory-stats div {
+  display: grid;
+  gap: 7px;
+  padding: 12px 9px;
+  border: 1px solid rgb(119 246 225 / 18%);
+  background: rgb(119 246 225 / 4%);
+}
+.victory-stats span { color: #829ba0; font: 8px var(--mono); letter-spacing: .08em; }
+.victory-stats b { color: var(--mint); font: 16px var(--mono); font-weight: 400; }
 .instruction-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .instruction-list li { display: grid; grid-template-columns: 36px 1fr; gap: 11px; padding: 15px 0; border-top: 1px solid rgb(198 210 255 / 11%); }
 .instruction-list li > span { padding-top: 2px; color: var(--mint); font: 10px var(--mono); }
@@ -787,6 +810,7 @@ input[type="range"]::-moz-range-thumb {
   .arm-switches { grid-column: auto; grid-template-columns: 1fr; }
   .anode-monitor { grid-template-columns: 1fr 1fr; }
   .anode-monitor.has-extra-anodes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .victory-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .anode-monitor-title, .anode-warning { grid-column: 1 / -1; }
   .anode-warning { justify-self: start; text-align: left; }
   .movement-hint { gap: 5px; font-size: 7px; }

@@ -59,6 +59,7 @@
               <button class="level-option" type="button" data-level="1"><span>02</span><span>MULTI-WAVE ARRAY</span><span>›</span></button>
               <button class="level-option" type="button" data-level="2"><span>03</span><span>EMP LABORATORY</span><span>›</span></button>
               <button class="level-option" type="button" data-level="3"><span>04</span><span>OVERHEATING CHAMBER</span><span>›</span></button>
+              <button class="level-option" type="button" data-level="4"><span>05</span><span>FINAL INTERFEROMETER CHALLENGE</span><span>›</span></button>
             </div>
           </div>
           <button class="menu-button instructions-button" id="instructions-button" type="button">
@@ -78,7 +79,7 @@
       <p class="dialog-intro">Shape the optical arms, then set the waves in phase to lock a fringe or opposite phase to cancel a ripple.</p>
       <ol class="instruction-list">
         <li><span>01</span><div><b>Choose a level</b><p>Each sequence has a different channel maze, wall layout, and filament resonance.</p></div></li>
-        <li><span>02</span><div><b>Shape and shift the waves</b><p>Drag splitters or mirrors and reverse wave direction with the arm switches. Watch EMP warnings and monitor anode heat; slower waves heat the glass more gradually.</p></div></li>
+        <li><span>02</span><div><b>Shape and shift the waves</b><p>Drag splitters or mirrors and reverse wave direction with the arm switches. Watch EMP warnings and monitor anode heat; in hotter sequences, slow the waves below the marked speed to cool the glass.</p></div></li>
         <li><span>03</span><div><b>Survive the mission</b><p>Beat the 2-minute timer. A mistimed cancellation or critical anode temperature costs a life; lose all three lives or run out of time and the mission ends.</p></div></li>
         <li><span>04</span><div><b>Lock or cancel</b><p>Align waves to lock the fringe. Set a 180° phase difference and trigger cancellation to erase a ripple and earn 100 points.</p></div></li>
       </ol>
@@ -96,6 +97,24 @@
           <span class="play-icon" aria-hidden="true"></span><span>RESTART MISSION</span><span class="button-arrow" aria-hidden="true">↗</span>
         </button>
         <button class="menu-button" id="return-title-button" type="button">RETURN TO TITLE</button>
+      </div>
+    </dialog>
+
+    <dialog class="instructions-dialog final-victory-dialog" id="final-victory-dialog" aria-labelledby="final-victory-title">
+      <p class="eyebrow">FINAL SEQUENCE COMPLETE <span class="eyebrow-line"></span> FIELD REPORT</p>
+      <h2 id="final-victory-title">The fringe is <em>yours.</em></h2>
+      <p class="dialog-intro">All three wave paths recombined. The chamber is stable, and the final interferometer is aligned.</p>
+      <div class="victory-stats">
+        <div><span>FINAL SCORE</span><b id="victory-score">0000</b></div>
+        <div><span>TIME LEFT</span><b id="victory-time">00:00</b></div>
+        <div><span>LIVES LEFT</span><b id="victory-lives">0</b></div>
+        <div><span>EMP PULSES</span><b id="victory-pulses">0</b></div>
+      </div>
+      <div class="game-over-actions">
+        <button class="play-button dialog-play" id="replay-final-button" type="button">
+          <span class="play-icon" aria-hidden="true"></span><span>REPLAY FINAL SEQUENCE</span><span class="button-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button class="menu-button" id="victory-return-button" type="button">RETURN TO TITLE</button>
       </div>
     </dialog>
 
@@ -139,7 +158,7 @@
             <span class="wave-speed-heading"><span>PHASE SHIFT</span><output id="phase-shift-value" for="phase-shift">0°</output></span>
             <input id="phase-shift" type="range" min="-180" max="180" step="1" value="0" aria-label="Relative phase shift between optical arms">
           </label>
-          <div class="arm-switches" aria-label="Optical arm wave direction switches; branch C is available in the Multi-Wave Array">
+          <div class="arm-switches" aria-label="Optical arm wave direction switches; branch C is available in the Multi-Wave Array and Final Interferometer Challenge">
             <button class="flow-switch upper-flow-switch" id="upper-flow-switch" type="button" aria-pressed="false">
               <span class="switch-track" aria-hidden="true"><i></i></span>
               <span>UPPER ARM</span><b class="flow-state">INACTIVE</b>
