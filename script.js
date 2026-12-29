@@ -125,6 +125,58 @@ let score = 0;
 let cancellationAwarded = false;
 let cancellationRipple = null;
 
+const laboratorySwitches = [
+  { arm: "upper", x: 0.25, y: 0.8, label: "ARM A" },
+  { arm: "lower", x: 0.42, y: 0.8, label: "ARM B" },
+];
+
+function getLaboratorySwitchRect(labSwitch, width, height) {
+  const panelWidth = Math.max(42, width * 0.085);
+  const panelHeight = Math.max(34, height * 0.13);
+  return {
+    left: labSwitch.x * width - panelWidth / 2,
+    top: labSwitch.y * height - panelHeight / 2,
+    width: panelWidth,
+    height: panelHeight,
+  };
+}
+
+function getLaboratorySwitchAtPointer(event, rect) {
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+  return laboratorySwitches.find((labSwitch) => {
+    const bounds = getLaboratorySwitchRect(labSwitch, rect.width, rect.height);
+    return x >= bounds.left && x <= bounds.left + bounds.width
+      && y >= bounds.top && y <= bounds.top + bounds.height;
+  });
+}
+
+function syncArmSwitchState(arm) {
+  const reversed = arm === "upper" ? upperArmReversed : lowerArmReversed;
+  const control = arm === "upper" ? upperFlowSwitch : lowerFlowSwitch;
+  control.setAttribute("aria-pressed", String(reversed));
+  control.setAttribute(
+    "aria-label",
+    `Toggle ${arm} arm wave direction; currently ${reversed ? "reversed, active" : "forward, inactive"}`,
+  );
+  control.querySelector(".flow-state").textContent = reversed ? "ACTIVE" : "INACTIVE";
+}
+
+function setArmWaveDirection(arm, reversed) {
+  if (arm === "upper") upperArmReversed = reversed;
+  else lowerArmReversed = reversed;
+  syncArmSwitchState(arm);
+  gameMessage.textContent = `${arm === "upper" ? "Upper" : "Lower"} arm switch ${reversed ? "active — waves reversed." : "inactive — waves forward."}`;
+  gameMessage.classList.remove("success");
+  drawLabScene(Number(phaseControl.value), sceneElapsed);
+  drawMeter(Number(phaseControl.value));
+}
+
+function toggleArmWaveDirection(arm) {
+  const reversed = arm === "upper" ? upperArmReversed : lowerArmReversed;
+  setArmWaveDirection(arm, !reversed);
+}
+
 function measureArmDifference() {
   const width = Math.max(labViewport.clientWidth, 1);
   const height = Math.max(labViewport.clientHeight, 1);
@@ -563,6 +615,49 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
     });
   });
 
+  laboratorySwitches.forEach((labSwitch) => {
+    const { left, top, width: panelWidth, height: panelHeight } = getLaboratorySwitchRect(labSwitch, w, h);
+    const reversed = labSwitch.arm === "upper" ? upperArmReversed : lowerArmReversed;
+    const accent = labSwitch.arm === "upper" ? "#77f6e1" : "#ad8bff";
+    const railY = top + panelHeight * 0.77;
+    const railLeft = left + panelWidth * 0.2;
+    const railRight = left + panelWidth * 0.8;
+    ctx.save();
+    ctx.fillStyle = "rgba(8, 15, 29, 0.94)";
+    ctx.fillRect(left, top, panelWidth, panelHeight);
+    ctx.strokeStyle = reversed ? accent : "rgba(164, 183, 219, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.shadowColor = reversed ? accent : "transparent";
+    ctx.shadowBlur = reversed ? 10 : 0;
+    ctx.strokeRect(left, top, panelWidth, panelHeight);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(230, 239, 255, 0.84)";
+    ctx.font = `${Math.max(6, Math.round(w * 0.009))}px monospace`;
+    ctx.textAlign = "center";
+    ctx.fillText(labSwitch.label, left + panelWidth / 2, top + panelHeight * 0.27);
+    ctx.fillStyle = reversed ? accent : "rgba(169, 184, 209, 0.8)";
+    ctx.fillText(reversed ? "ACTIVE" : "INACTIVE", left + panelWidth / 2, top + panelHeight * 0.46);
+    ctx.fillText(reversed ? "REVERSED" : "FORWARD", left + panelWidth / 2, top + panelHeight * 0.63);
+    ctx.strokeStyle = "rgba(148, 166, 199, 0.65)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(railLeft, railY);
+    ctx.lineTo(railRight, railY);
+    ctx.stroke();
+    const leverX = reversed ? railRight : railLeft;
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(leverX, railY);
+    ctx.lineTo(leverX + (reversed ? -2 : 2), railY - panelHeight * 0.13);
+    ctx.stroke();
+    ctx.fillStyle = reversed ? accent : "#a9b8d1";
+    ctx.beginPath();
+    ctx.arc(leverX, railY, Math.max(2, w * 0.003), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
   if (cancellationRipple) {
     const progress = (performance.now() - cancellationRipple.startedAt) / cancellationRipple.duration;
     if (progress >= 1) {
@@ -727,6 +822,12 @@ labCanvas.addEventListener("pointerdown", (event) => {
   const rect = labCanvas.getBoundingClientRect();
   const pointerX = (event.clientX - rect.left) / rect.width;
   const pointerY = (event.clientY - rect.top) / rect.height;
+  const hitSwitch = getLaboratorySwitchAtPointer(event, rect);
+  if (hitSwitch) {
+    toggleArmWaveDirection(hitSwitch.arm);
+    labCanvas.focus();
+    return;
+  }
   const nearestNode = opticalNodes
     .map(({ node }) => ({
       node,
@@ -743,7 +844,12 @@ labCanvas.addEventListener("pointerdown", (event) => {
   setNodeTargetFromPointer(event);
 });
 labCanvas.addEventListener("pointermove", (event) => {
-  if (pointerDragging) setNodeTargetFromPointer(event);
+  if (pointerDragging) {
+    setNodeTargetFromPointer(event);
+  } else {
+    const rect = labCanvas.getBoundingClientRect();
+    labCanvas.style.cursor = getLaboratorySwitchAtPointer(event, rect) ? "pointer" : "";
+  }
 });
 labCanvas.addEventListener("pointerup", (event) => {
   if (pointerDragging) setNodeTargetFromPointer(event);
@@ -753,6 +859,9 @@ labCanvas.addEventListener("pointerup", (event) => {
 labCanvas.addEventListener("pointercancel", () => {
   pointerDragging = false;
   labCanvas.classList.remove("is-dragging");
+});
+labCanvas.addEventListener("pointerleave", () => {
+  if (!pointerDragging) labCanvas.style.cursor = "";
 });
 window.addEventListener("blur", () => heldMovementKeys.clear());
 
@@ -797,10 +906,8 @@ function showGame() {
   scoreValue.textContent = "0000";
   cancellationAwarded = false;
   cancellationRipple = null;
-  upperFlowSwitch.setAttribute("aria-pressed", "false");
-  lowerFlowSwitch.setAttribute("aria-pressed", "false");
-  upperFlowSwitch.querySelector(".flow-state").textContent = "FORWARD";
-  lowerFlowSwitch.querySelector(".flow-state").textContent = "FORWARD";
+  syncArmSwitchState("upper");
+  syncArmSwitchState("lower");
   armWavePhases.upper = 0.18;
   armWavePhases.lower = 0.43;
   sceneElapsed = 0;
@@ -895,15 +1002,11 @@ cancelButton.addEventListener("click", () => {
 });
 
 upperFlowSwitch.addEventListener("click", () => {
-  upperArmReversed = !upperArmReversed;
-  upperFlowSwitch.setAttribute("aria-pressed", String(upperArmReversed));
-  upperFlowSwitch.querySelector(".flow-state").textContent = upperArmReversed ? "REVERSED" : "FORWARD";
+  toggleArmWaveDirection("upper");
 });
 
 lowerFlowSwitch.addEventListener("click", () => {
-  lowerArmReversed = !lowerArmReversed;
-  lowerFlowSwitch.setAttribute("aria-pressed", String(lowerArmReversed));
-  lowerFlowSwitch.querySelector(".flow-state").textContent = lowerArmReversed ? "REVERSED" : "FORWARD";
+  toggleArmWaveDirection("lower");
 });
 
 phaseControl.addEventListener("input", () => {
