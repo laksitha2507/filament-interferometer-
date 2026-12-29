@@ -21,6 +21,8 @@ const labCanvas = document.querySelector("#lab-canvas");
 const labViewport = document.querySelector(".lab-viewport");
 const labContext = labCanvas.getContext("2d");
 const beamIntensity = document.querySelector("#beam-intensity");
+const pathDifferenceDisplay = document.querySelector("#path-difference");
+const selectedNodeLabel = document.querySelector("#selected-node-label");
 const waveDirection = document.querySelector("#wave-direction");
 const waveSpeed = document.querySelector("#wave-speed");
 const waveSpeedValue = document.querySelector("#wave-speed-value");
@@ -30,8 +32,17 @@ const levels = [
   { number: "02", name: "PHASE SHIFT", target: 34 },
   { number: "03", name: "DEEP FIELD", target: 87 },
 ];
-const splitter = { x: 0.38, y: 0.42, targetX: 0.38, targetY: 0.42 };
-const splitterBounds = { minX: 0.35, maxX: 0.65, minY: 0.39, maxY: 0.58 };
+const splitter = { x: 0.5, y: 0.52, targetX: 0.5, targetY: 0.52 };
+const upperMirror = { x: 0.72, y: 0.3, targetX: 0.72, targetY: 0.3 };
+const lowerMirror = { x: 0.72, y: 0.74, targetX: 0.72, targetY: 0.74 };
+const recombiner = { x: 0.82, y: 0.52, targetX: 0.82, targetY: 0.52 };
+const opticalNodes = [
+  { node: splitter, label: "BS 01", type: "splitter", color: "#77f6e1", bounds: { minX: 0.38, maxX: 0.62, minY: 0.4, maxY: 0.64 } },
+  { node: upperMirror, label: "MIRROR A", type: "mirror", color: "#ad8bff", bounds: { minX: 0.55, maxX: 0.77, minY: 0.2, maxY: 0.41 } },
+  { node: lowerMirror, label: "MIRROR B", type: "mirror", color: "#ffc879", bounds: { minX: 0.55, maxX: 0.77, minY: 0.63, maxY: 0.83 } },
+  { node: recombiner, label: "BS 02", type: "splitter", color: "#77f6e1", bounds: { minX: 0.75, maxX: 0.88, minY: 0.42, maxY: 0.62 } },
+];
+let activeNode = splitter;
 const channelPhases = [0, 0.23, 0.46, 0.69];
 const heldMovementKeys = new Set();
 let activeLevel = 0;
@@ -39,6 +50,29 @@ let animationFrame = 0;
 let lastAnimationTime = 0;
 let sceneElapsed = 0;
 let pointerDragging = false;
+
+function measureArmDifference() {
+  const width = Math.max(labViewport.clientWidth, 1);
+  const height = Math.max(labViewport.clientHeight, 1);
+  const distance = (first, second) => Math.hypot(
+    (first.x - second.x) * width,
+    (first.y - second.y) * height,
+  ) / width;
+  const upperLength = distance(splitter, upperMirror) + distance(upperMirror, recombiner);
+  const lowerLength = distance(splitter, lowerMirror) + distance(lowerMirror, recombiner);
+  return upperLength - lowerLength;
+}
+
+function calculatePhaseError(value, targetPhase) {
+  return ((value - targetPhase) / 100) * Math.PI * 2 + measureArmDifference() * Math.PI * 4;
+}
+
+function setActiveNode(node) {
+  activeNode = node;
+  const opticalNode = opticalNodes.find((item) => item.node === node);
+  selectedNodeLabel.textContent = opticalNode.label;
+  drawLabScene(Number(phaseControl.value), sceneElapsed);
+}
 
 function drawMeter(value, targetPhase = levels[activeLevel].target) {
   const { width, height } = meter;
@@ -59,8 +93,9 @@ function drawMeter(value, targetPhase = levels[activeLevel].target) {
     context.stroke();
   }
 
-  const phase = ((value - targetPhase) / 100) * Math.PI * 2;
-  const amplitude = 10 + (1 - Math.abs(value - targetPhase) / 100) * 55;
+  const phase = calculatePhaseError(value, targetPhase);
+  const match = (1 + Math.cos(phase)) / 2;
+  const amplitude = 10 + match * 55;
   for (let wave = 0; wave < 2; wave += 1) {
     context.beginPath();
     context.lineWidth = 2;
@@ -73,7 +108,7 @@ function drawMeter(value, targetPhase = levels[activeLevel].target) {
     context.stroke();
   }
 
-  const combinedAmplitude = Math.max(4, amplitude * (1 + Math.cos(phase)) / 2);
+  const combinedAmplitude = Math.max(4, amplitude * match);
   context.beginPath();
   context.lineWidth = 2.5;
   context.strokeStyle = "#91e8cb";
@@ -115,11 +150,12 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
   const w = width;
   const h = height;
   const target = levels[activeLevel].target;
-  const match = Math.max(0, 1 - Math.abs(tension - target) / 50);
+  const phaseError = calculatePhaseError(tension, target);
+  const match = (1 + Math.cos(phaseError)) / 2;
   const beamColor = match > 0.72 ? "#77f6e1" : "#ad8bff";
-  const splitterX = splitter.x * w;
-  const splitterY = splitter.y * h;
   beamIntensity.textContent = `${Math.round(match * 100)}%`;
+  const pathDifference = measureArmDifference();
+  pathDifferenceDisplay.textContent = `${pathDifference >= 0 ? "+" : ""}${pathDifference.toFixed(3)}`;
   ctx.clearRect(0, 0, w, h);
 
   const wallGradient = ctx.createLinearGradient(0, 0, 0, h);
@@ -310,9 +346,21 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
     ctx.fillRect(left + boxWidth * 0.14, top + boxHeight * 0.16, boxWidth * 0.72, boxHeight * 0.42);
     ctx.save();
     ctx.shadowColor = accent;
-    ctx.shadowBlur = 9;
+    ctx.shadowBlur = label === "TUNGSTEN" ? 14 : 9;
     ctx.fillStyle = accent;
-    ctx.fillRect(left + boxWidth * 0.2, top + boxHeight * 0.28, boxWidth * 0.6, 2);
+    if (label === "TUNGSTEN") {
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(left + boxWidth * 0.2, top + boxHeight * 0.37);
+      for (let coil = 0; coil < 6; coil += 1) {
+        ctx.lineTo(left + boxWidth * (0.25 + coil * 0.1), top + boxHeight * (coil % 2 === 0 ? 0.24 : 0.48));
+      }
+      ctx.lineTo(left + boxWidth * 0.8, top + boxHeight * 0.37);
+      ctx.stroke();
+    } else {
+      ctx.fillRect(left + boxWidth * 0.2, top + boxHeight * 0.28, boxWidth * 0.6, 2);
+    }
     ctx.restore();
     for (let dial = 0; dial < 3; dial += 1) {
       ctx.beginPath();
@@ -326,82 +374,114 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
     ctx.fillText(label, x * w, top + boxHeight + h * 0.05);
   }
 
-  drawInstrument(0.2, "EMITTER", "#77f6e1");
-  drawInstrument(0.8, "SENSOR", "#ffc879");
+  drawInstrument(0.16, "TUNGSTEN", "#ffc879");
+  drawInstrument(0.92, "DETECTOR", "#77f6e1");
 
-  ctx.save();
-  ctx.globalAlpha = 0.55 + match * 0.45;
-  ctx.strokeStyle = beamColor;
-  ctx.lineWidth = 1.5 + match * 2;
-  ctx.shadowColor = beamColor;
-  ctx.shadowBlur = 7 + match * 16;
-  ctx.beginPath();
-  ctx.moveTo(w * 0.2425, h * 0.52);
-  ctx.lineTo(splitterX, splitterY);
-  ctx.lineTo(w * 0.7575, h * 0.52);
-  ctx.stroke();
-  ctx.restore();
-
-  const beamSegments = [
-    { from: [0.2425, 0.52], to: [splitter.x, splitter.y] },
-    { from: [splitter.x, splitter.y], to: [0.7575, 0.52] },
+  const source = { x: 0.205, y: 0.52 };
+  const detector = { x: 0.875, y: 0.52 };
+  const opticalPaths = [
+    { points: [source, splitter], color: "#ffc879", offset: 0 },
+    { points: [splitter, upperMirror, recombiner], color: "#77f6e1", offset: 0.18 },
+    { points: [splitter, lowerMirror, recombiner], color: "#ad8bff", offset: 0.43 },
+    { points: [recombiner, detector], color: beamColor, offset: 0.67 },
   ];
-  const beamProgress = (elapsed * 0.3) % 1;
-  const beamSegmentIndex = beamProgress < 0.5 ? 0 : 1;
-  const segmentProgress = beamProgress < 0.5 ? beamProgress * 2 : (beamProgress - 0.5) * 2;
-  const beamSegment = beamSegments[beamSegmentIndex];
-  const particleX = beamSegment.from[0] + (beamSegment.to[0] - beamSegment.from[0]) * segmentProgress;
-  const particleY = beamSegment.from[1] + (beamSegment.to[1] - beamSegment.from[1]) * segmentProgress;
-  const particleRadius = Math.max(3, w * 0.008);
-  ctx.save();
-  ctx.globalAlpha = 0.55 + match * 0.45;
-  ctx.shadowColor = beamColor;
-  ctx.shadowBlur = 18;
-  ctx.fillStyle = beamColor;
-  ctx.beginPath();
-  ctx.arc(w * particleX, h * particleY, particleRadius, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
 
-  [[0.2, "#77f6e1"], [0.8, "#ffc879"]].forEach(([x, color]) => {
-    ctx.beginPath();
-    ctx.arc(w * x, h * 0.52, Math.max(3, w * 0.008), 0, Math.PI * 2);
-    ctx.fillStyle = "#0b1325";
-    ctx.fill();
+  opticalPaths.forEach(({ points, color, offset }) => {
+    ctx.save();
+    ctx.globalAlpha = 0.3 + match * 0.58;
     ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.5 + match * 1.5;
     ctx.shadowColor = color;
-    ctx.shadowBlur = 9;
+    ctx.shadowBlur = 8 + match * 12;
+    ctx.beginPath();
+    points.forEach((point, index) => {
+      if (index === 0) ctx.moveTo(point.x * w, point.y * h);
+      else ctx.lineTo(point.x * w, point.y * h);
+    });
     ctx.stroke();
-    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    const segments = [];
+    let totalLength = 0;
+    for (let index = 0; index < points.length - 1; index += 1) {
+      const start = points[index];
+      const end = points[index + 1];
+      const length = Math.hypot((end.x - start.x) * w, (end.y - start.y) * h);
+      segments.push({ start, end, length, startDistance: totalLength });
+      totalLength += length;
+    }
+
+    [0, 0.5].forEach((pulseOffset) => {
+      const travelled = elapsed * 0.32 * w + (offset + pulseOffset) * totalLength;
+      const remaining = ((travelled % totalLength) + totalLength) % totalLength;
+      const segment = segments.find((item) => remaining <= item.startDistance + item.length) || segments[segments.length - 1];
+      const localProgress = constrain((remaining - segment.startDistance) / segment.length, 0, 1);
+      const pulseX = segment.start.x + (segment.end.x - segment.start.x) * localProgress;
+      const pulseY = segment.start.y + (segment.end.y - segment.start.y) * localProgress;
+      const radius = Math.max(3, w * 0.007);
+      ctx.save();
+      ctx.globalAlpha = 0.55 + match * 0.45;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 15;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(pulseX * w, pulseY * h, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
   });
 
-  const splitterRadius = Math.max(9, w * 0.019);
-  const splitterGlow = ctx.createRadialGradient(splitterX, splitterY, 0, splitterX, splitterY, splitterRadius * 2.8);
-  splitterGlow.addColorStop(0, "rgba(119, 246, 225, 0.38)");
-  splitterGlow.addColorStop(1, "rgba(119, 246, 225, 0)");
-  ctx.fillStyle = splitterGlow;
-  ctx.fillRect(splitterX - splitterRadius * 3, splitterY - splitterRadius * 3, splitterRadius * 6, splitterRadius * 6);
+  opticalNodes.forEach(({ node, label, type, color }) => {
+    const x = node.x * w;
+    const y = node.y * h;
+    const radius = Math.max(8, w * 0.016);
+    const selected = node === activeNode;
+    ctx.save();
+    ctx.globalAlpha = 0.48;
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = selected ? 24 : 15;
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
-  const crystalGradient = ctx.createLinearGradient(splitterX - splitterRadius, splitterY - splitterRadius, splitterX + splitterRadius, splitterY + splitterRadius);
-  crystalGradient.addColorStop(0, "#e1fff7");
-  crystalGradient.addColorStop(0.48, "#77f6e1");
-  crystalGradient.addColorStop(1, "#ad8bff");
-  ctx.save();
-  ctx.shadowColor = beamColor;
-  ctx.shadowBlur = 16 + match * 12;
-  ctx.beginPath();
-  ctx.moveTo(splitterX, splitterY - splitterRadius);
-  ctx.lineTo(splitterX + splitterRadius * 0.72, splitterY);
-  ctx.lineTo(splitterX, splitterY + splitterRadius);
-  ctx.lineTo(splitterX - splitterRadius * 0.72, splitterY);
-  ctx.closePath();
-  ctx.fillStyle = crystalGradient;
-  ctx.fill();
-  ctx.strokeStyle = "#e3fff8";
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.restore();
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = selected ? 20 : 13;
+    ctx.fillStyle = "#111a2b";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = selected ? 2.5 : 1.75;
+    ctx.beginPath();
+    if (type === "splitter") {
+      ctx.moveTo(x, y - radius);
+      ctx.lineTo(x + radius * 0.72, y);
+      ctx.lineTo(x, y + radius);
+      ctx.lineTo(x - radius * 0.72, y);
+      ctx.closePath();
+    } else {
+      ctx.rect(x - radius * 0.82, y - radius * 0.35, radius * 1.64, radius * 0.7);
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    if (selected) {
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x, y, radius * 1.45, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = "rgba(231, 240, 255, 0.83)";
+    ctx.font = `${Math.max(6, Math.round(w * 0.011))}px monospace`;
+    ctx.textAlign = "center";
+    ctx.fillText(label, x, y + radius * 2.1);
+  });
 }
 
 function constrain(value, minimum, maximum) {
@@ -439,13 +519,17 @@ function animateSplitter(timestamp) {
   const xDirection = Number(right) - Number(left);
   const yDirection = Number(down) - Number(up);
   const directionLength = Math.hypot(xDirection, yDirection) || 1;
-  splitter.targetX = constrain(splitter.targetX + (xDirection / directionLength) * delta * 0.42, splitterBounds.minX, splitterBounds.maxX);
-  splitter.targetY = constrain(splitter.targetY + (yDirection / directionLength) * delta * 0.42, splitterBounds.minY, splitterBounds.maxY);
+  const activeBounds = opticalNodes.find((item) => item.node === activeNode).bounds;
+  activeNode.targetX = constrain(activeNode.targetX + (xDirection / directionLength) * delta * 0.42, activeBounds.minX, activeBounds.maxX);
+  activeNode.targetY = constrain(activeNode.targetY + (yDirection / directionLength) * delta * 0.42, activeBounds.minY, activeBounds.maxY);
 
   const easing = 1 - Math.exp(-14 * delta);
-  splitter.x += (splitter.targetX - splitter.x) * easing;
-  splitter.y += (splitter.targetY - splitter.y) * easing;
+  opticalNodes.forEach(({ node }) => {
+    node.x += (node.targetX - node.x) * easing;
+    node.y += (node.targetY - node.y) * easing;
+  });
   drawLabScene(Number(phaseControl.value), sceneElapsed);
+  drawMeter(Number(phaseControl.value));
 
   if (!gameScreen.hidden) {
     animationFrame = requestAnimationFrame(animateSplitter);
@@ -459,11 +543,12 @@ function requestSplitterAnimation() {
   if (!animationFrame) animationFrame = requestAnimationFrame(animateSplitter);
 }
 
-function setSplitterTargetFromPointer(event) {
+function setNodeTargetFromPointer(event) {
   const rect = labCanvas.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
-  splitter.targetX = constrain((event.clientX - rect.left) / rect.width, splitterBounds.minX, splitterBounds.maxX);
-  splitter.targetY = constrain((event.clientY - rect.top) / rect.height, splitterBounds.minY, splitterBounds.maxY);
+  const opticalNode = opticalNodes.find((item) => item.node === activeNode);
+  activeNode.targetX = constrain((event.clientX - rect.left) / rect.width, opticalNode.bounds.minX, opticalNode.bounds.maxX);
+  activeNode.targetY = constrain((event.clientY - rect.top) / rect.height, opticalNode.bounds.minY, opticalNode.bounds.maxY);
   requestSplitterAnimation();
 }
 
@@ -482,16 +567,29 @@ labCanvas.addEventListener("keyup", (event) => {
 
 labCanvas.addEventListener("blur", () => heldMovementKeys.clear());
 labCanvas.addEventListener("pointerdown", (event) => {
+  const rect = labCanvas.getBoundingClientRect();
+  const pointerX = (event.clientX - rect.left) / rect.width;
+  const pointerY = (event.clientY - rect.top) / rect.height;
+  const nearestNode = opticalNodes
+    .map(({ node }) => ({
+      node,
+      distance: Math.hypot((node.x - pointerX) * rect.width, (node.y - pointerY) * rect.height),
+    }))
+    .sort((first, second) => first.distance - second.distance)[0];
+  if (!nearestNode || nearestNode.distance > Math.max(24, rect.width * 0.04)) return;
+
+  setActiveNode(nearestNode.node);
   pointerDragging = true;
   labCanvas.classList.add("is-dragging");
   labCanvas.setPointerCapture(event.pointerId);
-  setSplitterTargetFromPointer(event);
+  labCanvas.focus();
+  setNodeTargetFromPointer(event);
 });
 labCanvas.addEventListener("pointermove", (event) => {
-  if (pointerDragging) setSplitterTargetFromPointer(event);
+  if (pointerDragging) setNodeTargetFromPointer(event);
 });
 labCanvas.addEventListener("pointerup", (event) => {
-  if (pointerDragging) setSplitterTargetFromPointer(event);
+  if (pointerDragging) setNodeTargetFromPointer(event);
   pointerDragging = false;
   labCanvas.classList.remove("is-dragging");
 });
@@ -520,16 +618,25 @@ function showGame() {
   experimentLevel.textContent = `SEQUENCE ${levels[activeLevel].number}`;
   phaseControl.value = "50";
   phaseValue.value = "50%";
-  splitter.x = 0.38;
-  splitter.y = 0.42;
-  splitter.targetX = splitter.x;
-  splitter.targetY = splitter.y;
+  [
+    [splitter, 0.5, 0.52],
+    [upperMirror, 0.72, 0.3],
+    [lowerMirror, 0.72, 0.74],
+    [recombiner, 0.82, 0.52],
+  ].forEach(([node, x, y]) => {
+    node.x = x;
+    node.y = y;
+    node.targetX = x;
+    node.targetY = y;
+  });
+  activeNode = splitter;
+  selectedNodeLabel.textContent = "BS 01";
   sceneElapsed = 0;
   channelPhases[0] = 0;
   channelPhases[1] = 0.23;
   channelPhases[2] = 0.46;
   channelPhases[3] = 0.69;
-  gameMessage.textContent = "Align the splitter with the reticle, then tune the filament.";
+  gameMessage.textContent = "Balance both optical arms, align BS 01, then tune the filament.";
   gameMessage.classList.remove("success");
   resizeLabCanvas();
   drawMeter(Number(phaseControl.value));
@@ -589,19 +696,23 @@ waveSpeed.addEventListener("input", () => {
 phaseControl.addEventListener("input", () => {
   const value = Number(phaseControl.value);
   phaseValue.value = `${value}%`;
-  gameMessage.textContent = "Align the splitter with the reticle, then tune the filament.";
+  gameMessage.textContent = "Balance both optical arms, align BS 01, then tune the filament.";
   gameMessage.classList.remove("success");
   drawLabScene(value, sceneElapsed);
   drawMeter(value);
 });
 
 lockButton.addEventListener("click", () => {
-  const difference = Math.abs(Number(phaseControl.value) - levels[activeLevel].target);
+  const phaseError = Math.abs(calculatePhaseError(Number(phaseControl.value), levels[activeLevel].target));
   const splitterAligned = Math.abs(splitter.x - 0.5) <= 0.03 && Math.abs(splitter.y - 0.52) <= 0.04;
+  const pathsBalanced = Math.abs(measureArmDifference()) <= 0.025;
   if (!splitterAligned) {
-    gameMessage.textContent = "Move the wave splitter into the center reticle first.";
+    gameMessage.textContent = "Move beam splitter 01 back to the central alignment reticle.";
     gameMessage.classList.remove("success");
-  } else if (difference <= 5) {
+  } else if (!pathsBalanced) {
+    gameMessage.textContent = "Adjust the mirror nodes until both optical arms are balanced.";
+    gameMessage.classList.remove("success");
+  } else if (phaseError <= 0.3) {
     gameMessage.textContent = `FRINGE LOCKED — ${levels[activeLevel].name} complete.`;
     gameMessage.classList.add("success");
   } else {
