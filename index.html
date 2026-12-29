@@ -77,7 +77,7 @@
       <p class="dialog-intro">Shape the optical arms, then set the waves in phase to lock a fringe or opposite phase to cancel a ripple.</p>
       <ol class="instruction-list">
         <li><span>01</span><div><b>Choose a level</b><p>Each sequence has a different channel maze, wall layout, and filament resonance.</p></div></li>
-        <li><span>02</span><div><b>Shape and shift the waves</b><p>Drag splitters or mirrors and reverse wave direction with the arm switches. Watch for the EMP warning; each pulse briefly locks the most recently used switch.</p></div></li>
+        <li><span>02</span><div><b>Shape and shift the waves</b><p>Drag splitters or mirrors and reverse wave direction with the arm switches. Watch EMP warnings and monitor anode heat; slower waves heat the glass more gradually.</p></div></li>
         <li><span>03</span><div><b>Lock or cancel</b><p>Align waves to lock the fringe. Set a 180° phase difference and trigger cancellation to erase a ripple and earn 100 points.</p></div></li>
       </ol>
       <button class="play-button dialog-play" id="dialog-play" type="button">
@@ -91,7 +91,7 @@
         <h2 id="experiment-title">Find the <em>fringe.</em></h2>
         <p class="experiment-copy">Split the tungsten beam into two narrow channels. Route around each level's wall blocks, then balance both arms and align the returning waves.</p>
         <div class="lab-viewport">
-          <canvas id="lab-canvas" width="1200" height="520" role="application" tabindex="0" aria-describedby="splitter-controls" aria-label="Interactive tungsten-glow interferometer with narrow channels, wall obstacles, two arm direction switches, and periodic EMP warnings. Each pulse locks the most recently used switch briefly; the lock countdown appears beside the switches.">
+          <canvas id="lab-canvas" width="1200" height="520" role="application" tabindex="0" aria-describedby="splitter-controls" aria-label="Interactive tungsten-glow interferometer with narrow channels, wall obstacles, two arm direction switches, periodic EMP warnings, and glass anodes that change color as they heat.">
             A vacuum-tube laboratory with glowing optical equipment.
           </canvas>
           <div class="scene-hud scene-hud-top"><span>TUNGSTEN INTERFEROMETER <b>// 08</b></span><span>SCORE <b id="score-value">0000</b> <i></i> VACUUM SEALED</span></div>
@@ -130,6 +130,12 @@
             <b class="emp-status-title">EMP FIELD</b>
             <span id="emp-status-message">ACTIVATE AN ARM SWITCH TO ARM THE EMP CYCLE</span>
             <output id="emp-countdown">--</output>
+          </div>
+          <div class="anode-monitor" id="anode-monitor">
+            <b class="anode-monitor-title">GLASS ANODES</b>
+            <span>ANODE A <output id="anode-temp-upper">22°C</output></span>
+            <span>ANODE B <output id="anode-temp-lower">22°C</output></span>
+            <strong id="anode-warning" role="status" aria-live="polite" aria-atomic="true">THERMAL NOMINAL</strong>
           </div>
         </div>
         <p class="movement-hint" id="splitter-controls"><span id="selected-node-label">BS 01</span> SELECTED <span>·</span> CLICK + DRAG ANY NODE <span>·</span> <span>WASD / ARROWS</span> MOVE SELECTED <span>·</span> BALANCE ARM Δ TO 0</p>

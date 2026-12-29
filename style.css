@@ -625,6 +625,43 @@ h2 { margin: 0; font-size: clamp(38px, 6vw, 58px); font-weight: 500; letter-spac
 @keyframes emp-warning-flash {
   50% { box-shadow: 0 0 15px rgb(255 176 98 / 28%); }
 }
+.anode-monitor {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: auto auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 6px 9px;
+  border: 1px solid rgb(54 145 255 / 28%);
+  background: rgb(7 15 28 / 86%);
+  color: #aab5ce;
+  font: 8px var(--mono);
+  letter-spacing: .06em;
+}
+.anode-monitor-title { color: #72baff; font-weight: 400; white-space: nowrap; }
+.anode-monitor output { font-weight: 700; }
+.anode-warning { justify-self: end; color: #72baff; font-weight: 400; text-align: right; }
+.anode-monitor.is-warning {
+  border-color: var(--amber);
+  background: rgb(43 32 15 / 88%);
+  animation: anode-warning-flash .8s ease-in-out infinite alternate;
+}
+.anode-monitor.is-warning .anode-monitor-title,
+.anode-monitor.is-warning .anode-warning { color: var(--amber); }
+.anode-monitor.is-danger {
+  border-color: #ff526f;
+  background: rgb(48 13 27 / 92%);
+  animation: anode-danger-flash .45s steps(2, end) infinite;
+}
+.anode-monitor.is-danger .anode-monitor-title,
+.anode-monitor.is-danger .anode-warning { color: #ff8296; }
+@keyframes anode-warning-flash {
+  to { box-shadow: 0 0 12px rgb(255 200 121 / 24%); }
+}
+@keyframes anode-danger-flash {
+  50% { box-shadow: 0 0 18px rgb(255 82 111 / 38%); }
+}
 .movement-hint { margin-top: 0; }
 .meter-wrap { overflow: hidden; border: 1px solid rgb(145 232 203 / 14%); background: #091722; }
 #interference-meter { display: block; width: 100%; height: auto; }
@@ -724,6 +761,9 @@ input[type="range"]::-moz-range-thumb {
   .lab-viewport { min-height: 160px; }
   .wave-controls { grid-template-columns: 1fr; gap: 11px; }
   .arm-switches { grid-column: auto; grid-template-columns: 1fr; }
+  .anode-monitor { grid-template-columns: 1fr 1fr; }
+  .anode-monitor-title, .anode-warning { grid-column: 1 / -1; }
+  .anode-warning { justify-self: start; text-align: left; }
   .movement-hint { gap: 5px; font-size: 7px; }
   .footer { font-size: 8px; }
 }

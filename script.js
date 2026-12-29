@@ -36,11 +36,19 @@ const lowerFlowSwitch = document.querySelector("#lower-flow-switch");
 const empStatus = document.querySelector("#emp-status");
 const empStatusMessage = document.querySelector("#emp-status-message");
 const empCountdown = document.querySelector("#emp-countdown");
+const anodeMonitor = document.querySelector("#anode-monitor");
+const upperAnodeTemperature = document.querySelector("#anode-temp-upper");
+const lowerAnodeTemperature = document.querySelector("#anode-temp-lower");
+const anodeWarning = document.querySelector("#anode-warning");
 
 const EMP_INTERVAL = 18;
 const EMP_WARNING_DURATION = 3;
 const EMP_LOCK_DURATION = 5;
 const EMP_FLASH_DURATION = 0.8;
+const ANODE_START_TEMPERATURE = 22;
+const ANODE_WARNING_TEMPERATURE = 75;
+const ANODE_DANGER_TEMPERATURE = 100;
+const ANODE_MAX_TEMPERATURE = 120;
 const levels = [
   {
     number: "01", name: "FIRST LIGHT", target: 72,
@@ -136,6 +144,8 @@ let empLockRemaining = 0;
 let empWarning = false;
 let empPulseRemaining = 0;
 let empUiSignature = "";
+let anodeTemperatures = { upper: ANODE_START_TEMPERATURE, lower: ANODE_START_TEMPERATURE };
+let anodeUiSignature = "";
 let score = 0;
 let cancellationAwarded = false;
 let cancellationRipple = null;
@@ -246,6 +256,79 @@ function updateEmpPulse(delta) {
     empLockedArm = null;
   }
   updateEmpMonitor();
+}
+
+function getAnodeSeverity() {
+  const maximum = Math.max(anodeTemperatures.upper, anodeTemperatures.lower);
+  if (maximum >= ANODE_DANGER_TEMPERATURE) return "danger";
+  if (maximum >= ANODE_WARNING_TEMPERATURE) return "warning";
+  return "normal";
+}
+
+function updateAnodeMonitor() {
+  const severity = getAnodeSeverity();
+  const upper = Math.round(anodeTemperatures.upper);
+  const lower = Math.round(anodeTemperatures.lower);
+  const warningText = severity === "danger"
+    ? "DANGER — ANODES CRITICAL"
+    : severity === "warning" ? "WARNING — ANODES HOT" : "THERMAL NOMINAL";
+  const signature = `${severity}|${upper}|${lower}`;
+  if (signature === anodeUiSignature) return;
+  anodeUiSignature = signature;
+  upperAnodeTemperature.value = `${upper}°C`;
+  lowerAnodeTemperature.value = `${lower}°C`;
+  upperAnodeTemperature.style.color = getAnodeColor(anodeTemperatures.upper);
+  lowerAnodeTemperature.style.color = getAnodeColor(anodeTemperatures.lower);
+  anodeWarning.textContent = warningText;
+  anodeMonitor.classList.toggle("is-warning", severity === "warning");
+  anodeMonitor.classList.toggle("is-danger", severity === "danger");
+}
+
+function updateAnodeTemperatures(delta, speed) {
+  const previousSeverity = getAnodeSeverity();
+  const upperRate = 0.72 + speed * 0.52;
+  const lowerRate = 0.76 + speed * 0.52;
+  anodeTemperatures.upper = Math.min(ANODE_MAX_TEMPERATURE, anodeTemperatures.upper + delta * upperRate);
+  anodeTemperatures.lower = Math.min(ANODE_MAX_TEMPERATURE, anodeTemperatures.lower + delta * lowerRate);
+  const severity = getAnodeSeverity();
+  if (severity !== previousSeverity) {
+    if (severity === "danger") {
+      gameMessage.textContent = "DANGER — GLASS ANODES ARE CRITICAL. REDUCE WAVE SPEED.";
+      gameMessage.classList.remove("success");
+    } else if (severity === "warning") {
+      gameMessage.textContent = "THERMAL WARNING — GLASS ANODES ARE RUNNING HOT.";
+      gameMessage.classList.remove("success");
+    }
+  }
+  updateAnodeMonitor();
+}
+
+function getAnodeColor(temperature) {
+  const progress = Math.max(0, Math.min(
+    1,
+    (temperature - ANODE_START_TEMPERATURE) / (ANODE_MAX_TEMPERATURE - ANODE_START_TEMPERATURE),
+  ));
+  const blue = [54, 145, 255];
+  const yellow = [255, 215, 72];
+  const red = [255, 55, 66];
+  let start;
+  let end;
+  let amount;
+  if (progress < 0.42) {
+    start = blue;
+    end = yellow;
+    amount = progress / 0.42;
+  } else if (progress < 0.68) {
+    start = yellow;
+    end = red;
+    amount = (progress - 0.42) / 0.26;
+  } else {
+    start = red;
+    end = red;
+    amount = 0;
+  }
+  const rgb = start.map((component, index) => Math.round(component + (end[index] - component) * amount));
+  return `rgb(${rgb.join(", ")})`;
 }
 
 function setArmWaveDirection(arm, reversed) {
@@ -557,11 +640,12 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
   ctx.stroke();
   ctx.restore();
 
-  function drawTube(x, color, glow, tubeHeight) {
+  function drawTube(x, color, glow, tubeHeight, temperature) {
     const tubeWidth = w * 0.035;
     const base = h * 0.615;
     const tubeTop = base - tubeHeight;
     const left = x * w - tubeWidth / 2;
+    const heat = Math.max(0, Math.min(1, (temperature - ANODE_START_TEMPERATURE) / (ANODE_MAX_TEMPERATURE - ANODE_START_TEMPERATURE)));
     const tubeGradient = ctx.createLinearGradient(left, 0, left + tubeWidth, 0);
     tubeGradient.addColorStop(0, "rgba(194, 221, 255, 0.04)");
     tubeGradient.addColorStop(0.5, "rgba(198, 225, 255, 0.23)");
@@ -575,12 +659,17 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
     ctx.closePath();
     ctx.fillStyle = tubeGradient;
     ctx.fill();
+    ctx.save();
+    ctx.globalAlpha = 0.08 + heat * 0.24;
+    ctx.fillStyle = color;
+    ctx.fillRect(left + tubeWidth * 0.2, tubeTop + tubeWidth * 0.55, tubeWidth * 0.6, base - tubeTop - tubeWidth * 0.55);
+    ctx.restore();
     ctx.strokeStyle = "rgba(207, 231, 255, 0.5)";
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.save();
     ctx.shadowColor = glow;
-    ctx.shadowBlur = 13;
+    ctx.shadowBlur = 13 + heat * 15;
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -592,8 +681,10 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
     ctx.fillRect(left - 3, base, tubeWidth + 6, h * 0.035);
   }
 
-  drawTube(0.37, "#77f6e1", "rgba(70, 255, 221, 0.8)", h * 0.19);
-  drawTube(0.63, "#ad8bff", "rgba(155, 100, 255, 0.8)", h * 0.22);
+  const upperAnodeColor = getAnodeColor(anodeTemperatures.upper);
+  const lowerAnodeColor = getAnodeColor(anodeTemperatures.lower);
+  drawTube(0.37, upperAnodeColor, upperAnodeColor, h * 0.19, anodeTemperatures.upper);
+  drawTube(0.63, lowerAnodeColor, lowerAnodeColor, h * 0.22, anodeTemperatures.lower);
 
   function drawInstrument(x, label, accent) {
     const boxWidth = w * 0.085;
@@ -875,6 +966,7 @@ function animateSplitter(timestamp) {
   lastAnimationTime = timestamp;
   const speed = Number(waveSpeed.value);
   updateEmpPulse(delta);
+  updateAnodeTemperatures(delta, speed);
   sceneElapsed += delta * speed;
   channelPhases.forEach((phase, index) => {
     channelPhases[index] = ((phase + delta * speed * 0.42 * getChannelDirection(index)) % 1 + 1) % 1;
@@ -1032,6 +1124,8 @@ function showGame() {
   empWarning = false;
   empPulseRemaining = 0;
   empUiSignature = "";
+  anodeTemperatures = { upper: ANODE_START_TEMPERATURE, lower: ANODE_START_TEMPERATURE };
+  anodeUiSignature = "";
   score = 0;
   scoreValue.textContent = "0000";
   cancellationAwarded = false;
@@ -1039,6 +1133,7 @@ function showGame() {
   syncArmSwitchState("upper");
   syncArmSwitchState("lower");
   updateEmpMonitor();
+  updateAnodeMonitor();
   armWavePhases.upper = 0.18;
   armWavePhases.lower = 0.43;
   sceneElapsed = 0;
