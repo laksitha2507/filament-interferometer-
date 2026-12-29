@@ -23,6 +23,8 @@ const labViewport = document.querySelector(".lab-viewport");
 const labContext = labCanvas.getContext("2d");
 const beamIntensity = document.querySelector("#beam-intensity");
 const scoreValue = document.querySelector("#score-value");
+const highScoreValue = document.querySelector("#high-score-value");
+const scoreStorageWarning = document.querySelector("#score-storage-warning");
 const pathDifferenceDisplay = document.querySelector("#path-difference");
 const phaseDifferenceDisplay = document.querySelector("#phase-difference");
 const selectedNodeLabel = document.querySelector("#selected-node-label");
@@ -49,6 +51,60 @@ const ANODE_START_TEMPERATURE = 22;
 const ANODE_WARNING_TEMPERATURE = 75;
 const ANODE_DANGER_TEMPERATURE = 100;
 const ANODE_MAX_TEMPERATURE = 120;
+const HIGH_SCORE_STORAGE_KEY = "filament-interferometer-high-score";
+
+function formatScore(value) {
+  return String(value).padStart(4, "0");
+}
+
+function markScoreStorageUnavailable(action, error) {
+  scoreStorageAvailable = false;
+  scoreStorageWarning.hidden = false;
+  scoreStorageWarning.textContent = "High score storage unavailable — best score lasts this session only.";
+  console.error(`Unable to ${action} the high score.`, error);
+}
+
+function loadHighScore() {
+  try {
+    const storedScore = window.localStorage.getItem(HIGH_SCORE_STORAGE_KEY);
+    if (storedScore === null) return 0;
+    if (!/^\d+$/.test(storedScore)) {
+      throw new Error("Stored high score is not a non-negative integer.");
+    }
+    const parsedScore = Number(storedScore);
+    if (!Number.isSafeInteger(parsedScore) || parsedScore < 0) {
+      throw new Error("Stored high score is not a non-negative integer.");
+    }
+    return parsedScore;
+  } catch (error) {
+    markScoreStorageUnavailable("read", error);
+    return 0;
+  }
+}
+
+function saveHighScore(value) {
+  if (!scoreStorageAvailable) return;
+  try {
+    window.localStorage.setItem(HIGH_SCORE_STORAGE_KEY, String(value));
+  } catch (error) {
+    markScoreStorageUnavailable("save", error);
+  }
+}
+
+function updateScoreDisplay() {
+  scoreValue.textContent = formatScore(score);
+  highScoreValue.textContent = formatScore(highScore);
+}
+
+function awardPoints(points) {
+  score += points;
+  if (score > highScore) {
+    highScore = score;
+    saveHighScore(highScore);
+  }
+  updateScoreDisplay();
+}
+
 const levels = [
   {
     number: "01", name: "FIRST LIGHT", target: 72,
@@ -147,8 +203,11 @@ let empUiSignature = "";
 let anodeTemperatures = { upper: ANODE_START_TEMPERATURE, lower: ANODE_START_TEMPERATURE };
 let anodeUiSignature = "";
 let score = 0;
+let scoreStorageAvailable = true;
+let highScore = loadHighScore();
 let cancellationAwarded = false;
 let cancellationRipple = null;
+updateScoreDisplay();
 
 const laboratorySwitches = [
   { arm: "upper", x: 0.25, y: 0.8, label: "ARM A" },
@@ -1127,7 +1186,7 @@ function showGame() {
   anodeTemperatures = { upper: ANODE_START_TEMPERATURE, lower: ANODE_START_TEMPERATURE };
   anodeUiSignature = "";
   score = 0;
-  scoreValue.textContent = "0000";
+  updateScoreDisplay();
   cancellationAwarded = false;
   cancellationRipple = null;
   syncArmSwitchState("upper");
@@ -1220,8 +1279,7 @@ cancelButton.addEventListener("click", () => {
 
   cancellationAwarded = true;
   cancellationRipple = { startedAt: performance.now(), duration: 1100 };
-  score += 100;
-  scoreValue.textContent = String(score).padStart(4, "0");
+  awardPoints(100);
   gameMessage.textContent = "RIPPLE CANCELLED — +100 POINTS.";
   gameMessage.classList.add("success");
   drawLabScene(Number(phaseControl.value), sceneElapsed);

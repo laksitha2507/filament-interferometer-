@@ -462,6 +462,7 @@ h2 { margin: 0; font-size: clamp(38px, 6vw, 58px); font-weight: 500; letter-spac
 #lab-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 #lab-canvas:active, #lab-canvas.is-dragging { cursor: grabbing; }
 #lab-canvas:focus-visible { outline: 2px solid var(--mint); outline-offset: -3px; }
+.score-storage-warning { margin: -8px 0 12px; color: #ff9aab; font: 8px var(--mono); letter-spacing: .06em; }
 .movement-hint {
   display: flex;
   flex-wrap: wrap;
