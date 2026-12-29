@@ -557,6 +557,7 @@ h2 { margin: 0; font-size: clamp(38px, 6vw, 58px); font-weight: 500; letter-spac
 }
 .flow-switch:hover, .flow-switch:focus-visible { border-color: var(--mint); }
 .flow-switch:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.flow-switch:disabled { cursor: not-allowed; opacity: .58; }
 .switch-track {
   position: relative;
   width: 27px;
@@ -582,6 +583,48 @@ h2 { margin: 0; font-size: clamp(38px, 6vw, 58px); font-weight: 500; letter-spac
 .flow-switch b { color: var(--mint); font-weight: 400; }
 .lower-flow-switch b { color: var(--violet); }
 .flow-switch[aria-pressed="true"] b { color: var(--amber); }
+.emp-status {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 7px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 6px 9px;
+  border: 1px solid rgb(119 246 225 / 22%);
+  background: rgb(7 15 28 / 86%);
+  color: #aab5ce;
+  font: 8px var(--mono);
+  letter-spacing: .06em;
+}
+.emp-indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 7px var(--mint);
+}
+.emp-status-title { color: var(--mint); font-weight: 400; white-space: nowrap; }
+.emp-status output { color: #e7edff; text-align: right; white-space: nowrap; }
+.emp-status.is-warning {
+  border-color: var(--amber);
+  background: rgb(46 27 16 / 88%);
+  color: #ffe2b5;
+  animation: emp-warning-flash .42s steps(2, end) infinite;
+}
+.emp-status.is-warning .emp-indicator {
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+}
+.emp-status.is-warning .emp-status-title,
+.emp-status.is-warning output { color: var(--amber); }
+.emp-status.is-locked { border-color: #ff8296; background: rgb(43 15 31 / 88%); color: #ffdce3; }
+.emp-status.is-locked .emp-indicator { background: #ff8296; box-shadow: 0 0 10px #ff8296; }
+.emp-status.is-locked .emp-status-title,
+.emp-status.is-locked output { color: #ff9aab; }
+@keyframes emp-warning-flash {
+  50% { box-shadow: 0 0 15px rgb(255 176 98 / 28%); }
+}
 .movement-hint { margin-top: 0; }
 .meter-wrap { overflow: hidden; border: 1px solid rgb(145 232 203 / 14%); background: #091722; }
 #interference-meter { display: block; width: 100%; height: auto; }

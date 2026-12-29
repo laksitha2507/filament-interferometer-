@@ -33,7 +33,14 @@ const phaseShift = document.querySelector("#phase-shift");
 const phaseShiftValue = document.querySelector("#phase-shift-value");
 const upperFlowSwitch = document.querySelector("#upper-flow-switch");
 const lowerFlowSwitch = document.querySelector("#lower-flow-switch");
+const empStatus = document.querySelector("#emp-status");
+const empStatusMessage = document.querySelector("#emp-status-message");
+const empCountdown = document.querySelector("#emp-countdown");
 
+const EMP_INTERVAL = 18;
+const EMP_WARNING_DURATION = 3;
+const EMP_LOCK_DURATION = 5;
+const EMP_FLASH_DURATION = 0.8;
 const levels = [
   {
     number: "01", name: "FIRST LIGHT", target: 72,
@@ -121,6 +128,14 @@ let sceneElapsed = 0;
 let pointerDragging = false;
 let upperArmReversed = false;
 let lowerArmReversed = false;
+let lastUsedArm = null;
+let empCycleArmed = false;
+let empCycleElapsed = 0;
+let empLockedArm = null;
+let empLockRemaining = 0;
+let empWarning = false;
+let empPulseRemaining = 0;
+let empUiSignature = "";
 let score = 0;
 let cancellationAwarded = false;
 let cancellationRipple = null;
@@ -154,18 +169,100 @@ function getLaboratorySwitchAtPointer(event, rect) {
 function syncArmSwitchState(arm) {
   const reversed = arm === "upper" ? upperArmReversed : lowerArmReversed;
   const control = arm === "upper" ? upperFlowSwitch : lowerFlowSwitch;
+  const locked = isEmpSwitchLocked(arm);
   control.setAttribute("aria-pressed", String(reversed));
+  control.disabled = locked;
   control.setAttribute(
     "aria-label",
-    `Toggle ${arm} arm wave direction; currently ${reversed ? "reversed, active" : "forward, inactive"}`,
+    locked
+      ? `${arm} arm wave direction switch locked by EMP for ${Math.ceil(empLockRemaining)} seconds`
+      : `Toggle ${arm} arm wave direction; currently ${reversed ? "reversed, active" : "forward, inactive"}`,
   );
-  control.querySelector(".flow-state").textContent = reversed ? "ACTIVE" : "INACTIVE";
+  control.querySelector(".flow-state").textContent = locked
+    ? `LOCKED ${Math.ceil(empLockRemaining)}s`
+    : reversed ? "ACTIVE" : "INACTIVE";
+}
+
+function isEmpSwitchLocked(arm) {
+  return empLockRemaining > 0 && empLockedArm === arm;
+}
+
+function updateEmpMonitor() {
+  let state;
+  let message;
+  let countdown;
+  const cycleProgress = empCycleElapsed % EMP_INTERVAL;
+
+  if (!empCycleArmed) {
+    state = "standby";
+    message = "ACTIVATE AN ARM SWITCH TO ARM THE EMP CYCLE";
+    countdown = "--";
+  } else if (empLockRemaining > 0) {
+    state = "locked";
+    message = `${empLockedArm === "upper" ? "UPPER" : "LOWER"} ARM SWITCH LOCKED`;
+    countdown = `${Math.ceil(empLockRemaining)}s`;
+  } else if (empWarning) {
+    state = "warning";
+    message = "WARNING — EMP PULSE IMMINENT";
+    countdown = `PULSE IN ${Math.ceil(EMP_INTERVAL - cycleProgress)}s`;
+  } else {
+    state = "armed";
+    message = "EMP CYCLE ARMED";
+    countdown = `${Math.ceil(EMP_INTERVAL - EMP_WARNING_DURATION - cycleProgress)}s TO WARNING`;
+  }
+
+  const signature = `${state}|${message}|${countdown}`;
+  if (signature === empUiSignature) return;
+  empUiSignature = signature;
+  empStatus.classList.toggle("is-warning", state === "warning");
+  empStatus.classList.toggle("is-locked", state === "locked");
+  empStatusMessage.textContent = message;
+  empCountdown.value = countdown;
+  syncArmSwitchState("upper");
+  syncArmSwitchState("lower");
+}
+
+function updateEmpPulse(delta) {
+  if (!empCycleArmed) return;
+
+  const previousCycle = Math.floor(empCycleElapsed / EMP_INTERVAL);
+  empCycleElapsed += delta;
+  const currentCycle = Math.floor(empCycleElapsed / EMP_INTERVAL);
+  const cycleProgress = empCycleElapsed % EMP_INTERVAL;
+  if (currentCycle > previousCycle && currentCycle > 0) {
+    empLockedArm = lastUsedArm;
+    gameMessage.textContent = `EMP PULSE — ${empLockedArm === "upper" ? "UPPER" : "LOWER"} ARM SWITCH LOCKED.`;
+    gameMessage.classList.remove("success");
+  }
+
+  empWarning = cycleProgress >= EMP_INTERVAL - EMP_WARNING_DURATION;
+  empPulseRemaining = currentCycle > 0 && cycleProgress < EMP_FLASH_DURATION
+    ? EMP_FLASH_DURATION - cycleProgress
+    : 0;
+  if (currentCycle > 0 && cycleProgress < EMP_LOCK_DURATION) {
+    empLockRemaining = EMP_LOCK_DURATION - cycleProgress;
+  } else {
+    empLockRemaining = 0;
+    empLockedArm = null;
+  }
+  updateEmpMonitor();
 }
 
 function setArmWaveDirection(arm, reversed) {
+  if (isEmpSwitchLocked(arm)) {
+    gameMessage.textContent = "EMP FIELD ACTIVE — THIS SWITCH IS TEMPORARILY LOCKED.";
+    gameMessage.classList.remove("success");
+    return;
+  }
   if (arm === "upper") upperArmReversed = reversed;
   else lowerArmReversed = reversed;
+  lastUsedArm = arm;
+  if (!empCycleArmed) {
+    empCycleArmed = true;
+    empCycleElapsed = 0;
+  }
   syncArmSwitchState(arm);
+  updateEmpMonitor();
   gameMessage.textContent = `${arm === "upper" ? "Upper" : "Lower"} arm switch ${reversed ? "active — waves reversed." : "inactive — waves forward."}`;
   gameMessage.classList.remove("success");
   drawLabScene(Number(phaseControl.value), sceneElapsed);
@@ -618,14 +715,15 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
   laboratorySwitches.forEach((labSwitch) => {
     const { left, top, width: panelWidth, height: panelHeight } = getLaboratorySwitchRect(labSwitch, w, h);
     const reversed = labSwitch.arm === "upper" ? upperArmReversed : lowerArmReversed;
-    const accent = labSwitch.arm === "upper" ? "#77f6e1" : "#ad8bff";
+    const locked = isEmpSwitchLocked(labSwitch.arm);
+    const accent = locked ? "#ff8296" : labSwitch.arm === "upper" ? "#77f6e1" : "#ad8bff";
     const railY = top + panelHeight * 0.77;
     const railLeft = left + panelWidth * 0.2;
     const railRight = left + panelWidth * 0.8;
     ctx.save();
     ctx.fillStyle = "rgba(8, 15, 29, 0.94)";
     ctx.fillRect(left, top, panelWidth, panelHeight);
-    ctx.strokeStyle = reversed ? accent : "rgba(164, 183, 219, 0.45)";
+    ctx.strokeStyle = locked || reversed ? accent : "rgba(164, 183, 219, 0.45)";
     ctx.lineWidth = 1;
     ctx.shadowColor = reversed ? accent : "transparent";
     ctx.shadowBlur = reversed ? 10 : 0;
@@ -635,9 +733,9 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
     ctx.font = `${Math.max(6, Math.round(w * 0.009))}px monospace`;
     ctx.textAlign = "center";
     ctx.fillText(labSwitch.label, left + panelWidth / 2, top + panelHeight * 0.27);
-    ctx.fillStyle = reversed ? accent : "rgba(169, 184, 209, 0.8)";
-    ctx.fillText(reversed ? "ACTIVE" : "INACTIVE", left + panelWidth / 2, top + panelHeight * 0.46);
-    ctx.fillText(reversed ? "REVERSED" : "FORWARD", left + panelWidth / 2, top + panelHeight * 0.63);
+    ctx.fillStyle = locked || reversed ? accent : "rgba(169, 184, 209, 0.8)";
+    ctx.fillText(locked ? `LOCKED ${Math.ceil(empLockRemaining)}s` : reversed ? "ACTIVE" : "INACTIVE", left + panelWidth / 2, top + panelHeight * 0.46);
+    ctx.fillText(locked ? "EMP HOLD" : reversed ? "REVERSED" : "FORWARD", left + panelWidth / 2, top + panelHeight * 0.63);
     ctx.strokeStyle = "rgba(148, 166, 199, 0.65)";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -651,12 +749,32 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
     ctx.moveTo(leverX, railY);
     ctx.lineTo(leverX + (reversed ? -2 : 2), railY - panelHeight * 0.13);
     ctx.stroke();
-    ctx.fillStyle = reversed ? accent : "#a9b8d1";
+    ctx.fillStyle = locked || reversed ? accent : "#a9b8d1";
     ctx.beginPath();
     ctx.arc(leverX, railY, Math.max(2, w * 0.003), 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   });
+
+  if (empWarning || empPulseRemaining > 0) {
+    const pulseActive = empPulseRemaining > 0;
+    const flash = pulseActive ? 0.28 : 0.07 + (Math.sin(sceneElapsed * 11) + 1) * 0.045;
+    ctx.save();
+    ctx.fillStyle = `rgba(113, 24, 43, ${flash})`;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = pulseActive ? "#ff8296" : "#ffc879";
+    ctx.lineWidth = pulseActive ? 4 : 2;
+    ctx.setLineDash(pulseActive ? [] : [9, 7]);
+    ctx.shadowColor = pulseActive ? "#ff526f" : "#ffc879";
+    ctx.shadowBlur = pulseActive ? 22 : 12;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+    ctx.setLineDash([]);
+    ctx.fillStyle = pulseActive ? "#ffdce3" : "#ffe2b5";
+    ctx.font = `${Math.max(9, Math.round(w * 0.017))}px monospace`;
+    ctx.textAlign = "center";
+    ctx.fillText(pulseActive ? "EMP DISCHARGE" : "EMP WARNING", w * 0.5, h * 0.16);
+    ctx.restore();
+  }
 
   if (cancellationRipple) {
     const progress = (performance.now() - cancellationRipple.startedAt) / cancellationRipple.duration;
@@ -756,6 +874,7 @@ function animateSplitter(timestamp) {
     : 1 / 60;
   lastAnimationTime = timestamp;
   const speed = Number(waveSpeed.value);
+  updateEmpPulse(delta);
   sceneElapsed += delta * speed;
   channelPhases.forEach((phase, index) => {
     channelPhases[index] = ((phase + delta * speed * 0.42 * getChannelDirection(index)) % 1 + 1) % 1;
@@ -848,7 +967,10 @@ labCanvas.addEventListener("pointermove", (event) => {
     setNodeTargetFromPointer(event);
   } else {
     const rect = labCanvas.getBoundingClientRect();
-    labCanvas.style.cursor = getLaboratorySwitchAtPointer(event, rect) ? "pointer" : "";
+    const labSwitch = getLaboratorySwitchAtPointer(event, rect);
+    labCanvas.style.cursor = labSwitch
+      ? isEmpSwitchLocked(labSwitch.arm) ? "not-allowed" : "pointer"
+      : "";
   }
 });
 labCanvas.addEventListener("pointerup", (event) => {
@@ -902,12 +1024,21 @@ function showGame() {
   phaseShiftValue.value = "0°";
   upperArmReversed = false;
   lowerArmReversed = false;
+  lastUsedArm = null;
+  empCycleArmed = false;
+  empCycleElapsed = 0;
+  empLockedArm = null;
+  empLockRemaining = 0;
+  empWarning = false;
+  empPulseRemaining = 0;
+  empUiSignature = "";
   score = 0;
   scoreValue.textContent = "0000";
   cancellationAwarded = false;
   cancellationRipple = null;
   syncArmSwitchState("upper");
   syncArmSwitchState("lower");
+  updateEmpMonitor();
   armWavePhases.upper = 0.18;
   armWavePhases.lower = 0.43;
   sceneElapsed = 0;
