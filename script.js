@@ -59,6 +59,10 @@ const empCountdown = document.querySelector("#emp-countdown");
 const anodeMonitor = document.querySelector("#anode-monitor");
 const upperAnodeTemperature = document.querySelector("#anode-temp-upper");
 const lowerAnodeTemperature = document.querySelector("#anode-temp-lower");
+const extraAnodeTemperatureC = document.querySelector("#anode-temp-c");
+const extraAnodeTemperatureD = document.querySelector("#anode-temp-d");
+const extraAnodeReadingC = document.querySelector("#anode-reading-c");
+const extraAnodeReadingD = document.querySelector("#anode-reading-d");
 const anodeWarning = document.querySelector("#anode-warning");
 
 const EMP_INTERVAL = 18;
@@ -69,6 +73,12 @@ const ANODE_START_TEMPERATURE = 22;
 const ANODE_WARNING_TEMPERATURE = 75;
 const ANODE_DANGER_TEMPERATURE = 100;
 const ANODE_MAX_TEMPERATURE = 120;
+const anodeDefinitions = [
+  { key: "upper", label: "ANODE A", output: upperAnodeTemperature, x: 0.37, levelFourX: 0.29, height: 0.19, baseRate: 0.72, levelFourHeat: 1 },
+  { key: "lower", label: "ANODE B", output: lowerAnodeTemperature, x: 0.63, levelFourX: 0.43, height: 0.22, baseRate: 0.76, levelFourHeat: 1.08 },
+  { key: "left", label: "ANODE C", output: extraAnodeTemperatureC, row: extraAnodeReadingC, x: 0.46, levelFourX: 0.57, height: 0.17, baseRate: 0.78, levelFourHeat: 1.18 },
+  { key: "right", label: "ANODE D", output: extraAnodeTemperatureD, row: extraAnodeReadingD, x: 0.54, levelFourX: 0.71, height: 0.2, baseRate: 0.82, levelFourHeat: 1.3 },
+];
 const MISSION_DURATION = 120;
 const STARTING_LIVES = 3;
 const HIGH_SCORE_STORAGE_KEY = "filament-interferometer-high-score";
@@ -278,6 +288,50 @@ const levels = [
       lowerMirrorBounds: { minX: 0.72, maxX: 0.75, minY: 0.73, maxY: 0.77 },
     },
   },
+  {
+    number: "04", name: "OVERHEATING CHAMBER", target: 56,
+    description: "Route both waves through a tight alternating maze while monitoring four separate glass anodes. High speed heats them quickly; drop below 0.55× to cool them.",
+    phaseGoal: "Weave through the narrow channel gaps, cool hot anodes below 0.55× speed, and cancel the waves before any anode reaches critical heat.",
+    anodeHeatMultiplier: 1.25,
+    anodeCoolingSpeed: 0.55,
+    anodeCoolingRate: 0.65,
+    tutorial: [
+      {
+        title: "Four anodes, four temperatures",
+        copy: "Watch anodes A–D independently. Their hot zones turn amber, then red; reaching critical temperature costs a life.",
+      },
+      {
+        title: "Cool down before critical",
+        copy: "Wave speed heats the glass. Drop below 0.55× to cool the anodes, then raise speed again when the danger has passed.",
+      },
+      {
+        title: "Move through the maze",
+        copy: "Guide both arms through staggered narrow gaps by moving the mirrors quickly. Balance the paths and cancel the waves before the chamber overheats.",
+      },
+    ],
+    layout: {
+      walls: [
+        { x: 0.55, blocks: [[0.14, 0.24], [0.32, 0.68], [0.79, 0.9]] },
+        { x: 0.62, blocks: [[0.14, 0.39], [0.47, 0.53], [0.7, 0.9]] },
+        { x: 0.69, blocks: [[0.14, 0.28], [0.36, 0.63], [0.78, 0.9]] },
+        { x: 0.76, blocks: [[0.14, 0.37], [0.45, 0.53], [0.68, 0.9]] },
+      ],
+      upperIn: [
+        { x: 0.52, y: 0.52 }, { x: 0.52, y: 0.28 }, { x: 0.59, y: 0.28 },
+        { x: 0.59, y: 0.43 }, { x: 0.67, y: 0.43 }, { x: 0.67, y: 0.32 }, { x: 0.74, y: 0.32 },
+      ],
+      upperOut: [{ x: 0.78, y: 0.41 }],
+      lowerIn: [
+        { x: 0.52, y: 0.52 }, { x: 0.52, y: 0.75 }, { x: 0.59, y: 0.75 },
+        { x: 0.59, y: 0.61 }, { x: 0.67, y: 0.61 }, { x: 0.67, y: 0.7 }, { x: 0.74, y: 0.7 },
+      ],
+      lowerOut: [{ x: 0.78, y: 0.6 }],
+      splitterBounds: { minX: 0.38, maxX: 0.52, minY: 0.4, maxY: 0.64 },
+      recombinerBounds: { minX: 0.81, maxX: 0.88, minY: 0.42, maxY: 0.62 },
+      upperMirrorBounds: { minX: 0.7, maxX: 0.77, minY: 0.28, maxY: 0.44 },
+      lowerMirrorBounds: { minX: 0.7, maxX: 0.77, minY: 0.58, maxY: 0.76 },
+    },
+  },
 ];
 const splitter = { x: 0.5, y: 0.52, targetX: 0.5, targetY: 0.52 };
 const upperMirror = { x: 0.72, y: 0.3, targetX: 0.72, targetY: 0.3 };
@@ -313,7 +367,12 @@ let empLockRemaining = 0;
 let empWarning = false;
 let empPulseRemaining = 0;
 let empUiSignature = "";
-let anodeTemperatures = { upper: ANODE_START_TEMPERATURE, lower: ANODE_START_TEMPERATURE };
+let anodeTemperatures = {
+  upper: ANODE_START_TEMPERATURE,
+  lower: ANODE_START_TEMPERATURE,
+  left: ANODE_START_TEMPERATURE,
+  right: ANODE_START_TEMPERATURE,
+};
 let anodeUiSignature = "";
 let score = 0;
 let scoreStorageAvailable = true;
@@ -445,8 +504,12 @@ function updateEmpPulse(delta) {
   updateEmpMonitor();
 }
 
+function getActiveAnodes() {
+  return activeLevel === 3 ? anodeDefinitions : anodeDefinitions.slice(0, 2);
+}
+
 function getAnodeSeverity() {
-  const maximum = Math.max(anodeTemperatures.upper, anodeTemperatures.lower);
+  const maximum = Math.max(...getActiveAnodes().map(({ key }) => anodeTemperatures[key]));
   if (maximum >= ANODE_DANGER_TEMPERATURE) return "danger";
   if (maximum >= ANODE_WARNING_TEMPERATURE) return "warning";
   return "normal";
@@ -454,18 +517,30 @@ function getAnodeSeverity() {
 
 function updateAnodeMonitor() {
   const severity = getAnodeSeverity();
-  const upper = Math.round(anodeTemperatures.upper);
-  const lower = Math.round(anodeTemperatures.lower);
-  const warningText = severity === "danger"
-    ? "DANGER — ANODES CRITICAL"
-    : severity === "warning" ? "WARNING — ANODES HOT" : "THERMAL NOMINAL";
-  const signature = `${severity}|${upper}|${lower}`;
+  const activeAnodes = getActiveAnodes();
+  const multipleAnodes = activeLevel === 3;
+  extraAnodeReadingC.hidden = !multipleAnodes;
+  extraAnodeReadingD.hidden = !multipleAnodes;
+  const values = activeAnodes.map(({ key, output, row, label }) => {
+    const temperature = anodeTemperatures[key];
+    if (row) row.hidden = !multipleAnodes;
+    output.value = `${Math.round(temperature)}°C`;
+    output.style.color = getAnodeColor(temperature);
+    return `${label}:${Math.round(temperature)}`;
+  });
+  const criticalCount = activeAnodes.filter(({ key }) => anodeTemperatures[key] >= ANODE_DANGER_TEMPERATURE).length;
+  const hotCount = activeAnodes.filter(({ key }) => anodeTemperatures[key] >= ANODE_WARNING_TEMPERATURE).length;
+  const warningText = multipleAnodes && criticalCount > 0
+    ? `DANGER — CRITICAL ANODES × ${criticalCount}`
+    : multipleAnodes && hotCount > 0
+      ? `WARNING — HOT ANODES × ${hotCount}`
+      : severity === "danger"
+        ? "DANGER — ANODES CRITICAL"
+        : severity === "warning" ? "WARNING — ANODES HOT" : "THERMAL NOMINAL";
+  const signature = `${severity}|${values.join("|")}`;
+  anodeMonitor.classList.toggle("has-extra-anodes", multipleAnodes);
   if (signature === anodeUiSignature) return;
   anodeUiSignature = signature;
-  upperAnodeTemperature.value = `${upper}°C`;
-  lowerAnodeTemperature.value = `${lower}°C`;
-  upperAnodeTemperature.style.color = getAnodeColor(anodeTemperatures.upper);
-  lowerAnodeTemperature.style.color = getAnodeColor(anodeTemperatures.lower);
   anodeWarning.textContent = warningText;
   anodeMonitor.classList.toggle("is-warning", severity === "warning");
   anodeMonitor.classList.toggle("is-danger", severity === "danger");
@@ -473,10 +548,19 @@ function updateAnodeMonitor() {
 
 function updateAnodeTemperatures(delta, speed) {
   const previousSeverity = getAnodeSeverity();
-  const upperRate = 0.72 + speed * 0.52;
-  const lowerRate = 0.76 + speed * 0.52;
-  anodeTemperatures.upper = Math.min(ANODE_MAX_TEMPERATURE, anodeTemperatures.upper + delta * upperRate);
-  anodeTemperatures.lower = Math.min(ANODE_MAX_TEMPERATURE, anodeTemperatures.lower + delta * lowerRate);
+  const level = levels[activeLevel];
+  getActiveAnodes().forEach((anode) => {
+    const levelFourHeat = activeLevel === 3 ? anode.levelFourHeat : 1;
+    const cooling = level.anodeCoolingSpeed !== undefined && speed < level.anodeCoolingSpeed;
+    const rate = cooling
+      ? -level.anodeCoolingRate * levelFourHeat
+      : (anode.baseRate + speed * 0.52) * (level.anodeHeatMultiplier || 1) * levelFourHeat;
+    anodeTemperatures[anode.key] = constrain(
+      anodeTemperatures[anode.key] + delta * rate,
+      ANODE_START_TEMPERATURE,
+      ANODE_MAX_TEMPERATURE,
+    );
+  });
   const severity = getAnodeSeverity();
   if (severity !== previousSeverity) {
     if (severity === "danger") {
@@ -906,10 +990,36 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
     ctx.fillRect(left - 3, base, tubeWidth + 6, h * 0.035);
   }
 
-  const upperAnodeColor = getAnodeColor(anodeTemperatures.upper);
-  const lowerAnodeColor = getAnodeColor(anodeTemperatures.lower);
-  drawTube(0.37, upperAnodeColor, upperAnodeColor, h * 0.19, anodeTemperatures.upper);
-  drawTube(0.63, lowerAnodeColor, lowerAnodeColor, h * 0.22, anodeTemperatures.lower);
+  getActiveAnodes().forEach((anode) => {
+    const temperature = anodeTemperatures[anode.key];
+    const x = activeLevel === 3 ? anode.levelFourX : anode.x;
+    const color = getAnodeColor(temperature);
+    if (activeLevel === 3 && temperature >= ANODE_WARNING_TEMPERATURE) {
+      const heat = Math.min(1, (temperature - ANODE_WARNING_TEMPERATURE)
+        / (ANODE_DANGER_TEMPERATURE - ANODE_WARNING_TEMPERATURE));
+      ctx.save();
+      ctx.globalAlpha = 0.08 + heat * 0.15;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(x * w, h * 0.67, w * 0.045, h * 0.035, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.35 + heat * 0.4;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(x * w, h * 0.67, w * 0.045, h * 0.035, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawTube(x, color, color, h * anode.height, temperature);
+    if (activeLevel === 3) {
+      ctx.fillStyle = color;
+      ctx.font = `${Math.max(6, Math.round(w * 0.01))}px monospace`;
+      ctx.textAlign = "center";
+      ctx.fillText(anode.label.slice(-1), x * w, h * 0.72);
+    }
+  });
 
   function drawInstrument(x, label, accent) {
     const boxWidth = w * 0.085;
@@ -1372,7 +1482,12 @@ function showGame() {
   empWarning = false;
   empPulseRemaining = 0;
   empUiSignature = "";
-  anodeTemperatures = { upper: ANODE_START_TEMPERATURE, lower: ANODE_START_TEMPERATURE };
+  anodeTemperatures = {
+    upper: ANODE_START_TEMPERATURE,
+    lower: ANODE_START_TEMPERATURE,
+    left: ANODE_START_TEMPERATURE,
+    right: ANODE_START_TEMPERATURE,
+  };
   anodeUiSignature = "";
   score = 0;
   timeRemaining = MISSION_DURATION;
@@ -1401,7 +1516,9 @@ function showGame() {
     ? "Guided Laboratory ready — follow the three-step field guide."
     : activeLevel === 1
       ? "Multi-wave Array ready — route all three optical paths and watch for EMP warnings."
-      : "EMP Laboratory ready — watch the faster pulse cycle and align cancellation precisely.";
+      : activeLevel === 2
+        ? "EMP Laboratory ready — watch the faster pulse cycle and align cancellation precisely."
+        : "Overheating Chamber ready — monitor four anodes and adjust wave speed before they go critical.";
   gameMessage.classList.remove("success");
   resizeLabCanvas();
   drawMeter(Number(phaseControl.value));

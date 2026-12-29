@@ -658,6 +658,9 @@ h2 { margin: 0; font-size: clamp(38px, 6vw, 58px); font-weight: 500; letter-spac
   font: 8px var(--mono);
   letter-spacing: .06em;
 }
+.anode-monitor.has-extra-anodes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.anode-monitor.has-extra-anodes .anode-monitor-title,
+.anode-monitor.has-extra-anodes .anode-warning { grid-column: 1 / -1; }
 .anode-monitor-title { color: #72baff; font-weight: 400; white-space: nowrap; }
 .anode-monitor output { font-weight: 700; }
 .anode-warning { justify-self: end; color: #72baff; font-weight: 400; text-align: right; }
@@ -783,6 +786,7 @@ input[type="range"]::-moz-range-thumb {
   .wave-controls { grid-template-columns: 1fr; gap: 11px; }
   .arm-switches { grid-column: auto; grid-template-columns: 1fr; }
   .anode-monitor { grid-template-columns: 1fr 1fr; }
+  .anode-monitor.has-extra-anodes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .anode-monitor-title, .anode-warning { grid-column: 1 / -1; }
   .anode-warning { justify-self: start; text-align: left; }
   .movement-hint { gap: 5px; font-size: 7px; }

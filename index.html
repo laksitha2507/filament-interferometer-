@@ -58,6 +58,7 @@
               <button class="level-option is-selected" type="button" data-level="0"><span>01</span><span>GUIDED LABORATORY</span><span>›</span></button>
               <button class="level-option" type="button" data-level="1"><span>02</span><span>MULTI-WAVE ARRAY</span><span>›</span></button>
               <button class="level-option" type="button" data-level="2"><span>03</span><span>EMP LABORATORY</span><span>›</span></button>
+              <button class="level-option" type="button" data-level="3"><span>04</span><span>OVERHEATING CHAMBER</span><span>›</span></button>
             </div>
           </div>
           <button class="menu-button instructions-button" id="instructions-button" type="button">
@@ -138,7 +139,7 @@
             <span class="wave-speed-heading"><span>PHASE SHIFT</span><output id="phase-shift-value" for="phase-shift">0°</output></span>
             <input id="phase-shift" type="range" min="-180" max="180" step="1" value="0" aria-label="Relative phase shift between optical arms">
           </label>
-          <div class="arm-switches" aria-label="Optical arm wave direction switches; Level 2 includes branch C">
+          <div class="arm-switches" aria-label="Optical arm wave direction switches; branch C is available in the Multi-Wave Array">
             <button class="flow-switch upper-flow-switch" id="upper-flow-switch" type="button" aria-pressed="false">
               <span class="switch-track" aria-hidden="true"><i></i></span>
               <span>UPPER ARM</span><b class="flow-state">INACTIVE</b>
@@ -162,6 +163,8 @@
             <b class="anode-monitor-title">GLASS ANODES</b>
             <span>ANODE A <output id="anode-temp-upper">22°C</output></span>
             <span>ANODE B <output id="anode-temp-lower">22°C</output></span>
+            <span id="anode-reading-c" hidden>ANODE C <output id="anode-temp-c">22°C</output></span>
+            <span id="anode-reading-d" hidden>ANODE D <output id="anode-temp-d">22°C</output></span>
             <strong id="anode-warning" role="status" aria-live="polite" aria-atomic="true">THERMAL NOMINAL</strong>
           </div>
         </div>
