@@ -35,9 +35,70 @@ const upperFlowSwitch = document.querySelector("#upper-flow-switch");
 const lowerFlowSwitch = document.querySelector("#lower-flow-switch");
 
 const levels = [
-  { number: "01", name: "FIRST LIGHT", target: 72 },
-  { number: "02", name: "PHASE SHIFT", target: 34 },
-  { number: "03", name: "DEEP FIELD", target: 87 },
+  {
+    number: "01", name: "FIRST LIGHT", target: 72,
+    layout: {
+      walls: [
+        { x: 0.62, blocks: [[0.14, 0.25], [0.38, 0.64], [0.84, 0.9]] },
+        { x: 0.78, blocks: [[0.14, 0.2], [0.38, 0.64], [0.84, 0.9]] },
+      ],
+      upperIn: [{ x: 0.58, y: 0.52 }, { x: 0.58, y: 0.3 }],
+      upperOut: [{ x: 0.78, y: 0.3 }],
+      lowerIn: [{ x: 0.58, y: 0.52 }, { x: 0.58, y: 0.74 }],
+      lowerOut: [{ x: 0.78, y: 0.74 }],
+      splitterBounds: { minX: 0.38, maxX: 0.58, minY: 0.4, maxY: 0.64 },
+      recombinerBounds: { minX: 0.81, maxX: 0.88, minY: 0.42, maxY: 0.62 },
+      upperMirrorBounds: { minX: 0.68, maxX: 0.76, minY: 0.25, maxY: 0.36 },
+      lowerMirrorBounds: { minX: 0.68, maxX: 0.76, minY: 0.68, maxY: 0.8 },
+    },
+  },
+  {
+    number: "02", name: "PHASE SHIFT", target: 34,
+    layout: {
+      walls: [
+        { x: 0.58, blocks: [[0.14, 0.21], [0.35, 0.67], [0.82, 0.9]] },
+        { x: 0.67, blocks: [[0.14, 0.35], [0.46, 0.57], [0.69, 0.9]] },
+        { x: 0.76, blocks: [[0.14, 0.2], [0.36, 0.63], [0.82, 0.9]] },
+      ],
+      upperIn: [
+        { x: 0.54, y: 0.52 }, { x: 0.54, y: 0.28 }, { x: 0.64, y: 0.28 }, { x: 0.64, y: 0.4 }, { x: 0.72, y: 0.4 },
+      ],
+      upperOut: [{ x: 0.76, y: 0.3 }],
+      lowerIn: [
+        { x: 0.54, y: 0.52 }, { x: 0.54, y: 0.76 }, { x: 0.64, y: 0.76 }, { x: 0.64, y: 0.63 }, { x: 0.72, y: 0.63 },
+      ],
+      lowerOut: [{ x: 0.76, y: 0.74 }],
+      splitterBounds: { minX: 0.38, maxX: 0.54, minY: 0.4, maxY: 0.64 },
+      recombinerBounds: { minX: 0.81, maxX: 0.88, minY: 0.42, maxY: 0.62 },
+      upperMirrorBounds: { minX: 0.69, maxX: 0.75, minY: 0.25, maxY: 0.35 },
+      lowerMirrorBounds: { minX: 0.69, maxX: 0.75, minY: 0.68, maxY: 0.8 },
+    },
+  },
+  {
+    number: "03", name: "DEEP FIELD", target: 87,
+    layout: {
+      walls: [
+        { x: 0.57, blocks: [[0.14, 0.22], [0.32, 0.72], [0.82, 0.9]] },
+        { x: 0.64, blocks: [[0.14, 0.38], [0.48, 0.56], [0.66, 0.9]] },
+        { x: 0.71, blocks: [[0.14, 0.22], [0.32, 0.72], [0.82, 0.9]] },
+        { x: 0.78, blocks: [[0.14, 0.38], [0.49, 0.55], [0.66, 0.9]] },
+      ],
+      upperIn: [
+        { x: 0.53, y: 0.52 }, { x: 0.53, y: 0.27 }, { x: 0.62, y: 0.27 },
+        { x: 0.62, y: 0.43 }, { x: 0.69, y: 0.43 }, { x: 0.69, y: 0.27 },
+      ],
+      upperOut: [{ x: 0.75, y: 0.43 }],
+      lowerIn: [
+        { x: 0.53, y: 0.52 }, { x: 0.53, y: 0.77 }, { x: 0.62, y: 0.77 },
+        { x: 0.62, y: 0.61 }, { x: 0.69, y: 0.61 }, { x: 0.69, y: 0.77 },
+      ],
+      lowerOut: [{ x: 0.75, y: 0.61 }],
+      splitterBounds: { minX: 0.38, maxX: 0.53, minY: 0.4, maxY: 0.64 },
+      recombinerBounds: { minX: 0.81, maxX: 0.88, minY: 0.42, maxY: 0.62 },
+      upperMirrorBounds: { minX: 0.72, maxX: 0.75, minY: 0.27, maxY: 0.31 },
+      lowerMirrorBounds: { minX: 0.72, maxX: 0.75, minY: 0.73, maxY: 0.77 },
+    },
+  },
 ];
 const splitter = { x: 0.5, y: 0.52, targetX: 0.5, targetY: 0.52 };
 const upperMirror = { x: 0.72, y: 0.3, targetX: 0.72, targetY: 0.3 };
@@ -71,9 +132,19 @@ function measureArmDifference() {
     (first.x - second.x) * width,
     (first.y - second.y) * height,
   ) / width;
-  const upperLength = distance(splitter, upperMirror) + distance(upperMirror, recombiner);
-  const lowerLength = distance(splitter, lowerMirror) + distance(lowerMirror, recombiner);
+  const pathLength = (points) => points.slice(1).reduce((total, point, index) => total + distance(points[index], point), 0);
+  const layout = levels[activeLevel].layout;
+  const upperLength = pathLength([splitter, ...layout.upperIn, upperMirror, ...layout.upperOut, recombiner]);
+  const lowerLength = pathLength([splitter, ...layout.lowerIn, lowerMirror, ...layout.lowerOut, recombiner]);
   return upperLength - lowerLength;
+}
+
+function configureLevelNodeBounds() {
+  const layout = levels[activeLevel].layout;
+  opticalNodes.find((item) => item.node === splitter).bounds = layout.splitterBounds;
+  opticalNodes.find((item) => item.node === upperMirror).bounds = layout.upperMirrorBounds;
+  opticalNodes.find((item) => item.node === lowerMirror).bounds = layout.lowerMirrorBounds;
+  opticalNodes.find((item) => item.node === recombiner).bounds = layout.recombinerBounds;
 }
 
 function calculatePhaseError(value, targetPhase) {
@@ -170,7 +241,8 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
   const ctx = labContext;
   const w = width;
   const h = height;
-  const target = levels[activeLevel].target;
+  const level = levels[activeLevel];
+  const target = level.target;
   const phaseError = calculatePhaseError(tension, target);
   const match = (1 + Math.cos(phaseError)) / 2;
   const beamColor = match > 0.72 ? "#77f6e1" : "#ad8bff";
@@ -284,6 +356,28 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
     ctx.lineTo(w * (0.5 + (y - 0.64) * 1.65), h * y);
     ctx.stroke();
   }
+
+  level.layout.walls.forEach(({ x, blocks }) => {
+    blocks.forEach(([start, end]) => {
+      const wallX = x * w;
+      const wallY = start * h;
+      const wallWidth = Math.max(4, w * 0.012);
+      const wallHeight = (end - start) * h;
+      const wallGradient = ctx.createLinearGradient(wallX - wallWidth / 2, 0, wallX + wallWidth / 2, 0);
+      wallGradient.addColorStop(0, "#111a2d");
+      wallGradient.addColorStop(0.5, "#64718c");
+      wallGradient.addColorStop(1, "#111a2d");
+      ctx.save();
+      ctx.shadowColor = "rgba(119, 246, 225, 0.32)";
+      ctx.shadowBlur = 7;
+      ctx.fillStyle = wallGradient;
+      ctx.fillRect(wallX - wallWidth / 2, wallY, wallWidth, wallHeight);
+      ctx.strokeStyle = "rgba(173, 139, 255, 0.42)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(wallX - wallWidth / 2, wallY, wallWidth, wallHeight);
+      ctx.restore();
+    });
+  });
 
   polygon([[0.17, 0.62], [0.83, 0.62], [0.89, 0.68], [0.11, 0.68]],
     "#29334b", "rgba(176, 202, 255, 0.32)");
@@ -404,8 +498,8 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
   const detector = { x: 0.875, y: 0.52 };
   const opticalPaths = [
     { points: [source, splitter], color: "#ffc879", offset: 0 },
-    { points: [splitter, upperMirror, recombiner], color: "#77f6e1", offset: 0.18, arm: "upper" },
-    { points: [splitter, lowerMirror, recombiner], color: "#ad8bff", offset: 0.43, arm: "lower" },
+    { points: [splitter, ...level.layout.upperIn, upperMirror, ...level.layout.upperOut, recombiner], color: "#77f6e1", offset: 0.18, arm: "upper" },
+    { points: [splitter, ...level.layout.lowerIn, lowerMirror, ...level.layout.lowerOut, recombiner], color: "#ad8bff", offset: 0.43, arm: "lower" },
     { points: [recombiner, detector], color: beamColor, offset: 0.67, output: true },
   ];
 
@@ -413,6 +507,19 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
     const outputVisibility = output ? 0.02 + match * 0.98 : 1;
     ctx.save();
     ctx.globalAlpha = (0.3 + match * 0.58) * outputVisibility;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    points.forEach((point, index) => {
+      if (index === 0) ctx.moveTo(point.x * w, point.y * h);
+      else ctx.lineTo(point.x * w, point.y * h);
+    });
+    ctx.strokeStyle = "rgba(5, 11, 22, 0.92)";
+    ctx.lineWidth = Math.max(9, w * 0.038);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(145, 171, 215, 0.2)";
+    ctx.lineWidth = Math.max(1, w * 0.002);
+    ctx.stroke();
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.5 + match * 1.5;
     ctx.shadowColor = color;
@@ -661,6 +768,7 @@ if ("ResizeObserver" in window) {
 }
 
 function showGame() {
+  configureLevelNodeBounds();
   levelMenu.hidden = true;
   levelButton.setAttribute("aria-expanded", "false");
   titleScreen.hidden = true;
@@ -719,6 +827,7 @@ levelButton.addEventListener("click", () => {
 levelOptions.forEach((option) => {
   option.addEventListener("click", () => {
     activeLevel = Number(option.dataset.level);
+    configureLevelNodeBounds();
     selectedLevelLabel.textContent = levels[activeLevel].number;
     levelOptions.forEach((levelOption) => {
       levelOption.classList.toggle("is-selected", levelOption === option);
