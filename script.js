@@ -3,15 +3,29 @@ const gameScreen = document.querySelector("#game-screen");
 const playButton = document.querySelector("#play-button");
 const backButton = document.querySelector("#back-button");
 const lockButton = document.querySelector("#lock-button");
+const levelButton = document.querySelector("#level-button");
+const levelMenu = document.querySelector("#level-menu");
+const selectedLevelLabel = document.querySelector("#selected-level");
+const levelOptions = document.querySelectorAll(".level-option");
+const experimentLevel = document.querySelector("#experiment-level");
+const instructionsButton = document.querySelector("#instructions-button");
+const instructionsDialog = document.querySelector("#instructions-dialog");
+const closeInstructionsButton = document.querySelector("#close-instructions");
+const dialogPlayButton = document.querySelector("#dialog-play");
 const phaseControl = document.querySelector("#phase-control");
 const phaseValue = document.querySelector("#phase-value");
 const gameMessage = document.querySelector("#game-message");
 const meter = document.querySelector("#interference-meter");
 const context = meter.getContext("2d");
 
-const targetPhase = 72;
+const levels = [
+  { number: "01", name: "FIRST LIGHT", target: 72 },
+  { number: "02", name: "PHASE SHIFT", target: 34 },
+  { number: "03", name: "DEEP FIELD", target: 87 },
+];
+let activeLevel = 0;
 
-function drawMeter(value) {
+function drawMeter(value, targetPhase = levels[activeLevel].target) {
   const { width, height } = meter;
   context.clearRect(0, 0, width, height);
 
@@ -60,7 +74,7 @@ function drawMeter(value) {
 
   const targetX = (targetPhase / 100) * width;
   context.setLineDash([3, 5]);
-  context.strokeStyle = "rgba(145, 232, 203, 0.35)";
+  context.strokeStyle = "rgba(119, 246, 225, 0.35)";
   context.beginPath();
   context.moveTo(targetX, 0);
   context.lineTo(targetX, height);
@@ -69,8 +83,11 @@ function drawMeter(value) {
 }
 
 function showGame() {
+  levelMenu.hidden = true;
+  levelButton.setAttribute("aria-expanded", "false");
   titleScreen.hidden = true;
   gameScreen.hidden = false;
+  experimentLevel.textContent = `SEQUENCE ${levels[activeLevel].number}`;
   phaseControl.value = "50";
   phaseValue.value = "50%";
   gameMessage.textContent = "Adjust the tension, then lock the fringe.";
@@ -80,6 +97,39 @@ function showGame() {
 }
 
 playButton.addEventListener("click", showGame);
+
+levelButton.addEventListener("click", () => {
+  const isExpanded = levelButton.getAttribute("aria-expanded") === "true";
+  levelButton.setAttribute("aria-expanded", String(!isExpanded));
+  levelMenu.hidden = isExpanded;
+});
+
+levelOptions.forEach((option) => {
+  option.addEventListener("click", () => {
+    activeLevel = Number(option.dataset.level);
+    selectedLevelLabel.textContent = levels[activeLevel].number;
+    levelOptions.forEach((levelOption) => {
+      levelOption.classList.toggle("is-selected", levelOption === option);
+    });
+    levelButton.setAttribute("aria-expanded", "false");
+    levelMenu.hidden = true;
+    levelButton.focus();
+  });
+});
+
+instructionsButton.addEventListener("click", () => {
+  levelMenu.hidden = true;
+  levelButton.setAttribute("aria-expanded", "false");
+  instructionsDialog.showModal();
+});
+closeInstructionsButton.addEventListener("click", () => instructionsDialog.close());
+dialogPlayButton.addEventListener("click", () => {
+  instructionsDialog.close();
+  showGame();
+});
+instructionsDialog.addEventListener("click", (event) => {
+  if (event.target === instructionsDialog) instructionsDialog.close();
+});
 
 backButton.addEventListener("click", () => {
   gameScreen.hidden = true;
@@ -96,9 +146,9 @@ phaseControl.addEventListener("input", () => {
 });
 
 lockButton.addEventListener("click", () => {
-  const difference = Math.abs(Number(phaseControl.value) - targetPhase);
+  const difference = Math.abs(Number(phaseControl.value) - levels[activeLevel].target);
   if (difference <= 5) {
-    gameMessage.textContent = "FRINGE LOCKED — a clean interference pattern.";
+    gameMessage.textContent = `FRINGE LOCKED — ${levels[activeLevel].name} complete.`;
     gameMessage.classList.add("success");
   } else {
     gameMessage.textContent = "Not quite. Tune the filament until the waves align.";

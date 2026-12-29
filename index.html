@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#07111d">
+  <meta name="theme-color" content="#080b1b">
   <title>Filament Interferometer</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
@@ -13,6 +13,11 @@
     <div class="lab-scene" aria-hidden="true">
       <div class="lab-window"></div>
       <div class="ceiling-light"></div>
+      <div class="tube-bank">
+        <div class="vacuum-tube tube-cyan"><span class="tube-core"></span><span class="tube-base"></span></div>
+        <div class="vacuum-tube tube-violet"><span class="tube-core"></span><span class="tube-base"></span></div>
+        <div class="vacuum-tube tube-amber"><span class="tube-core"></span><span class="tube-base"></span></div>
+      </div>
       <div class="lab-bench"></div>
       <div class="instrument instrument-left"><span></span></div>
       <div class="instrument instrument-right"><span></span></div>
@@ -28,28 +33,61 @@
         <span class="brand-mark" aria-hidden="true">F</span>
         <span>FIELD NOTES <b>/ 01</b></span>
       </a>
-      <div class="system-status"><span class="status-dot"></span> LAB SYSTEMS ONLINE</div>
+      <div class="system-status"><span class="status-dot"></span> VACUUM CHAMBER STABLE</div>
     </header>
 
     <section class="title-screen" id="title-screen" aria-labelledby="game-title">
       <div class="title-copy">
-        <p class="eyebrow"><span>INTERACTIVE EXPERIMENT</span><span class="eyebrow-line"></span><span>EST. 2084</span></p>
+        <p class="eyebrow"><span>DEEP FIELD RESEARCH</span><span class="eyebrow-line"></span><span>SECTOR 07</span></p>
         <h1 id="game-title">FILAMENT<br><em>INTERFEROMETER</em></h1>
-        <p class="intro">A quiet experiment in light, matter, and the space between.</p>
+        <p class="intro">Tune the filament. Bend the light. Discover what the vacuum is hiding.</p>
         <button class="play-button" id="play-button" type="button">
           <span class="play-icon" aria-hidden="true"></span>
-          <span>BEGIN EXPERIMENT</span>
+          <span>START MISSION</span>
           <span class="button-arrow" aria-hidden="true">↗</span>
         </button>
-        <p class="hint">A GAME OF PRECISION &amp; PATIENCE</p>
+        <div class="menu-actions">
+          <div class="level-picker">
+            <button class="menu-button level-button" id="level-button" type="button" aria-expanded="false" aria-controls="level-menu">
+              <span class="menu-icon level-icon" aria-hidden="true">⌁</span>
+              <span>LEVEL <b id="selected-level">01</b></span>
+              <span class="menu-chevron" aria-hidden="true">⌄</span>
+            </button>
+            <div class="level-menu" id="level-menu" hidden>
+              <p>SELECT SEQUENCE</p>
+              <button class="level-option is-selected" type="button" data-level="0"><span>01</span><span>FIRST LIGHT</span><span>›</span></button>
+              <button class="level-option" type="button" data-level="1"><span>02</span><span>PHASE SHIFT</span><span>›</span></button>
+              <button class="level-option" type="button" data-level="2"><span>03</span><span>DEEP FIELD</span><span>›</span></button>
+            </div>
+          </div>
+          <button class="menu-button instructions-button" id="instructions-button" type="button">
+            <span class="menu-icon" aria-hidden="true">?</span>
+            <span>HOW TO PLAY</span>
+          </button>
+        </div>
       </div>
-      <div class="title-index" aria-hidden="true"><span>FIG. 01</span><span>OPTICAL<br>RESEARCH UNIT</span></div>
-      <div class="scroll-mark" aria-hidden="true"><span></span> OBSERVE</div>
+      <div class="title-index" aria-hidden="true"><span>F / I</span><span>VACUUM TUBE<br>RESEARCH LAB</span></div>
+      <div class="scroll-mark" aria-hidden="true"><span></span> SYSTEM READY</div>
     </section>
+
+    <dialog class="instructions-dialog" id="instructions-dialog" aria-labelledby="instructions-title">
+      <button class="dialog-close" id="close-instructions" type="button" aria-label="Close instructions">×</button>
+      <p class="eyebrow">FIELD GUIDE <span class="eyebrow-line"></span> OPERATOR BRIEFING</p>
+      <h2 id="instructions-title">How to <em>play.</em></h2>
+      <p class="dialog-intro">Bring the two light waves into phase to reveal a stable interference fringe.</p>
+      <ol class="instruction-list">
+        <li><span>01</span><div><b>Choose a level</b><p>Each sequence has a different filament resonance to find.</p></div></li>
+        <li><span>02</span><div><b>Tune the filament</b><p>Move the tension control and watch the live wave pattern change.</p></div></li>
+        <li><span>03</span><div><b>Lock the fringe</b><p>When the waves align, lock your reading to complete the experiment.</p></div></li>
+      </ol>
+      <button class="play-button dialog-play" id="dialog-play" type="button">
+        <span class="play-icon" aria-hidden="true"></span><span>GOT IT — LET'S GO</span><span class="button-arrow" aria-hidden="true">↗</span>
+      </button>
+    </dialog>
 
     <section class="game-screen" id="game-screen" aria-labelledby="experiment-title" hidden>
       <div class="experiment-panel">
-        <p class="eyebrow">EXPERIMENT 001 <span class="eyebrow-line"></span> PHASE ALIGNMENT</p>
+        <p class="eyebrow"><span id="experiment-level">SEQUENCE 01</span><span class="eyebrow-line"></span> PHASE ALIGNMENT</p>
         <h2 id="experiment-title">Find the <em>fringe.</em></h2>
         <p class="experiment-copy">Tune the filament until both light waves meet in phase.</p>
         <div class="meter-wrap">
