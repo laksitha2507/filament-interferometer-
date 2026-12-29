@@ -447,6 +447,24 @@ h1 em { font-size: .73em; }
 .experiment-panel .eyebrow { margin-bottom: 22px; }
 h2 { margin: 0; font-size: clamp(38px, 6vw, 58px); font-weight: 500; letter-spacing: -.06em; }
 .experiment-copy { margin: 12px 0 27px; color: #a8b7b9; font-size: 14px; }
+.tutorial-guide {
+  display: grid;
+  gap: 8px;
+  margin: -10px 0 20px;
+  padding: 14px 16px;
+  border: 1px solid rgb(119 246 225 / 32%);
+  background: linear-gradient(110deg, rgb(15 36 48 / 92%), rgb(12 19 37 / 94%));
+  box-shadow: inset 3px 0 0 rgb(119 246 225 / 65%), 0 0 22px rgb(68 234 221 / 6%);
+}
+.tutorial-guide[hidden] { display: none; }
+.tutorial-guide-heading { display: flex; justify-content: space-between; gap: 10px; color: var(--mint); font: 8px var(--mono); letter-spacing: .11em; }
+.tutorial-guide h3 { margin: 2px 0 0; color: #edf5ff; font-size: 16px; font-weight: 500; }
+.tutorial-guide p { margin: 0; color: #aab5ce; font-size: 12px; line-height: 1.6; }
+.tutorial-actions { display: flex; align-items: center; gap: 13px; margin-top: 3px; }
+.tutorial-next { min-height: 34px; padding: 0 11px; color: var(--mint); }
+.tutorial-skip { padding: 7px 0; border: 0; background: transparent; color: #8794b1; cursor: pointer; font: 8px var(--mono); letter-spacing: .1em; }
+.tutorial-skip:hover, .tutorial-skip:focus-visible { color: #eef4ff; }
+.tutorial-skip:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
 .lab-viewport {
   position: relative;
   width: 100%;

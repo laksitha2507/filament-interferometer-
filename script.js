@@ -31,6 +31,12 @@ const gameOverDialog = document.querySelector("#game-over-dialog");
 const gameOverMessage = document.querySelector("#game-over-message");
 const restartGameButton = document.querySelector("#restart-game-button");
 const returnTitleButton = document.querySelector("#return-title-button");
+const tutorialGuide = document.querySelector("#tutorial-guide");
+const tutorialStepNumber = document.querySelector("#tutorial-step-number");
+const tutorialStepTitle = document.querySelector("#tutorial-step-title");
+const tutorialStepCopy = document.querySelector("#tutorial-step-copy");
+const tutorialNextButton = document.querySelector("#tutorial-next");
+const tutorialSkipButton = document.querySelector("#tutorial-skip");
 const pathDifferenceDisplay = document.querySelector("#path-difference");
 const phaseDifferenceDisplay = document.querySelector("#phase-difference");
 const selectedNodeLabel = document.querySelector("#selected-node-label");
@@ -152,7 +158,21 @@ function loseLife(reason) {
 
 const levels = [
   {
-    number: "01", name: "FIRST LIGHT", target: 72,
+    number: "01", name: "GUIDED LABORATORY", target: 72,
+    tutorial: [
+      {
+        title: "Split the incoming wave",
+        copy: "The amber beam reaches BS 01 and splits automatically into cyan and violet arms. Drag the splitter or use WASD / arrows to move it; both paths follow.",
+      },
+      {
+        title: "Guide both arms",
+        copy: "Move MIRROR A and MIRROR B to steer each color through the wide channel gaps. This first level has only a few easy wall bars. Watch ARM Δ as you adjust them.",
+      },
+      {
+        title: "Make an interference pattern",
+        copy: "Tune the filament and phase shift. When PHASE reaches 180°, trigger ripple cancellation to erase the waves and earn 100 points.",
+      },
+    ],
     layout: {
       walls: [
         { x: 0.62, blocks: [[0.14, 0.25], [0.38, 0.64], [0.84, 0.9]] },
@@ -256,6 +276,7 @@ let timeRemaining = MISSION_DURATION;
 let lives = STARTING_LIVES;
 let gameOver = false;
 let anodeLifePenaltyApplied = false;
+let tutorialStepIndex = 0;
 updateScoreDisplay();
 updateRunHud();
 
@@ -490,6 +511,22 @@ function configureLevelNodeBounds() {
   opticalNodes.find((item) => item.node === upperMirror).bounds = layout.upperMirrorBounds;
   opticalNodes.find((item) => item.node === lowerMirror).bounds = layout.lowerMirrorBounds;
   opticalNodes.find((item) => item.node === recombiner).bounds = layout.recombinerBounds;
+}
+
+function renderTutorialStep() {
+  const steps = levels[activeLevel].tutorial;
+  const step = steps[tutorialStepIndex];
+  tutorialStepNumber.textContent = `${String(tutorialStepIndex + 1).padStart(2, "0")} / ${String(steps.length).padStart(2, "0")}`;
+  tutorialStepTitle.textContent = step.title;
+  tutorialStepCopy.textContent = step.copy;
+  tutorialNextButton.textContent = tutorialStepIndex === steps.length - 1 ? "START PRACTICE" : "NEXT INSTRUCTION";
+}
+
+function startTutorial() {
+  const hasTutorial = Array.isArray(levels[activeLevel].tutorial);
+  tutorialGuide.hidden = !hasTutorial;
+  tutorialStepIndex = 0;
+  if (hasTutorial) renderTutorialStep();
 }
 
 function calculatePhaseError(value, targetPhase) {
@@ -1253,6 +1290,7 @@ function showGame() {
   updateRunHud();
   cancellationAwarded = false;
   cancellationRipple = null;
+  startTutorial();
   syncArmSwitchState("upper");
   syncArmSwitchState("lower");
   updateEmpMonitor();
@@ -1264,7 +1302,9 @@ function showGame() {
   channelPhases[1] = 0.23;
   channelPhases[2] = 0.46;
   channelPhases[3] = 0.69;
-  gameMessage.textContent = "Balance both optical arms, align BS 01, then tune the filament.";
+  gameMessage.textContent = levels[activeLevel].tutorial
+    ? "Guided Laboratory ready — follow the three-step field guide."
+    : "Balance both optical arms, align BS 01, then tune the filament.";
   gameMessage.classList.remove("success");
   resizeLabCanvas();
   drawMeter(Number(phaseControl.value));
@@ -1273,6 +1313,20 @@ function showGame() {
 }
 
 playButton.addEventListener("click", showGame);
+tutorialNextButton.addEventListener("click", () => {
+  const steps = levels[activeLevel].tutorial;
+  if (!steps || tutorialStepIndex >= steps.length - 1) {
+    tutorialGuide.hidden = true;
+    gameMessage.textContent = "Guide complete — experiment with the wave splitter and channel mirrors.";
+    return;
+  }
+  tutorialStepIndex += 1;
+  renderTutorialStep();
+});
+tutorialSkipButton.addEventListener("click", () => {
+  tutorialGuide.hidden = true;
+  gameMessage.textContent = "Guide skipped — experiment with the wave splitter and channel mirrors.";
+});
 restartGameButton.addEventListener("click", () => {
   gameOverDialog.close();
   showGame();

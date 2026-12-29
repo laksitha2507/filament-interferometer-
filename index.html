@@ -55,7 +55,7 @@
             </button>
             <div class="level-menu" id="level-menu" hidden>
               <p>SELECT SEQUENCE</p>
-              <button class="level-option is-selected" type="button" data-level="0"><span>01</span><span>FIRST LIGHT</span><span>›</span></button>
+              <button class="level-option is-selected" type="button" data-level="0"><span>01</span><span>GUIDED LABORATORY</span><span>›</span></button>
               <button class="level-option" type="button" data-level="1"><span>02</span><span>PHASE SHIFT</span><span>›</span></button>
               <button class="level-option" type="button" data-level="2"><span>03</span><span>DEEP FIELD</span><span>›</span></button>
             </div>
@@ -103,6 +103,15 @@
         <p class="eyebrow"><span id="experiment-level">SEQUENCE 01</span><span class="eyebrow-line"></span> PHASE ALIGNMENT</p>
         <h2 id="experiment-title">Find the <em>fringe.</em></h2>
         <p class="experiment-copy">Split the tungsten beam into two narrow channels. Route around each level's wall blocks, then balance both arms and align the returning waves.</p>
+        <aside class="tutorial-guide" id="tutorial-guide" aria-labelledby="tutorial-step-title" aria-live="polite" aria-atomic="true" hidden>
+          <div class="tutorial-guide-heading"><span>LEVEL 01 · FIELD GUIDE</span><span id="tutorial-step-number">01 / 03</span></div>
+          <h3 id="tutorial-step-title">Split the incoming wave</h3>
+          <p id="tutorial-step-copy"></p>
+          <div class="tutorial-actions">
+            <button class="menu-button tutorial-next" id="tutorial-next" type="button">NEXT INSTRUCTION</button>
+            <button class="tutorial-skip" id="tutorial-skip" type="button">SKIP GUIDE</button>
+          </div>
+        </aside>
         <div class="lab-viewport">
           <canvas id="lab-canvas" width="1200" height="520" role="application" tabindex="0" aria-describedby="splitter-controls" aria-label="Interactive tungsten-glow interferometer with narrow channels, wall obstacles, two arm direction switches, periodic EMP warnings, and glass anodes that change color as they heat.">
             A vacuum-tube laboratory with glowing optical equipment.
