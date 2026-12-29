@@ -77,7 +77,7 @@
       <p class="dialog-intro">Bring the two light waves into phase to reveal a stable interference fringe.</p>
       <ol class="instruction-list">
         <li><span>01</span><div><b>Choose a level</b><p>Each sequence has a different filament resonance to find.</p></div></li>
-        <li><span>02</span><div><b>Shape both paths</b><p>Click and drag the beam splitters or mirrors to change the two optical arms. Tune channel flow and wave speed below the lab.</p></div></li>
+        <li><span>02</span><div><b>Shape and shift the waves</b><p>Drag splitters or mirrors, use the arm-flow switches, and adjust phase shift to steer the interference pattern.</p></div></li>
         <li><span>03</span><div><b>Tune and lock</b><p>Adjust filament tension until the waves align, then lock the fringe.</p></div></li>
       </ol>
       <button class="play-button dialog-play" id="dialog-play" type="button">
@@ -111,6 +111,20 @@
             <span class="wave-speed-heading"><span>WAVE SPEED</span><output id="wave-speed-value" for="wave-speed">1.0×</output></span>
             <input id="wave-speed" type="range" min="0.25" max="2.5" step="0.05" value="1" aria-label="Wave animation speed">
           </label>
+          <label class="wave-speed-control phase-shift-control" for="phase-shift">
+            <span class="wave-speed-heading"><span>PHASE SHIFT</span><output id="phase-shift-value" for="phase-shift">0°</output></span>
+            <input id="phase-shift" type="range" min="-180" max="180" step="1" value="0" aria-label="Relative phase shift between optical arms">
+          </label>
+          <div class="arm-switches" aria-label="Optical arm wave direction switches">
+            <button class="flow-switch upper-flow-switch" id="upper-flow-switch" type="button" aria-pressed="false">
+              <span class="switch-track" aria-hidden="true"><i></i></span>
+              <span>UPPER ARM</span><b class="flow-state">FORWARD</b>
+            </button>
+            <button class="flow-switch lower-flow-switch" id="lower-flow-switch" type="button" aria-pressed="false">
+              <span class="switch-track" aria-hidden="true"><i></i></span>
+              <span>LOWER ARM</span><b class="flow-state">FORWARD</b>
+            </button>
+          </div>
         </div>
         <p class="movement-hint" id="splitter-controls"><span id="selected-node-label">BS 01</span> SELECTED <span>·</span> CLICK + DRAG ANY NODE <span>·</span> <span>WASD / ARROWS</span> MOVE SELECTED <span>·</span> BALANCE ARM Δ TO 0</p>
         <div class="meter-wrap">

@@ -26,6 +26,10 @@ const selectedNodeLabel = document.querySelector("#selected-node-label");
 const waveDirection = document.querySelector("#wave-direction");
 const waveSpeed = document.querySelector("#wave-speed");
 const waveSpeedValue = document.querySelector("#wave-speed-value");
+const phaseShift = document.querySelector("#phase-shift");
+const phaseShiftValue = document.querySelector("#phase-shift-value");
+const upperFlowSwitch = document.querySelector("#upper-flow-switch");
+const lowerFlowSwitch = document.querySelector("#lower-flow-switch");
 
 const levels = [
   { number: "01", name: "FIRST LIGHT", target: 72 },
@@ -44,12 +48,15 @@ const opticalNodes = [
 ];
 let activeNode = splitter;
 const channelPhases = [0, 0.23, 0.46, 0.69];
+const armWavePhases = { upper: 0.18, lower: 0.43 };
 const heldMovementKeys = new Set();
 let activeLevel = 0;
 let animationFrame = 0;
 let lastAnimationTime = 0;
 let sceneElapsed = 0;
 let pointerDragging = false;
+let upperArmReversed = false;
+let lowerArmReversed = false;
 
 function measureArmDifference() {
   const width = Math.max(labViewport.clientWidth, 1);
@@ -64,7 +71,9 @@ function measureArmDifference() {
 }
 
 function calculatePhaseError(value, targetPhase) {
-  return ((value - targetPhase) / 100) * Math.PI * 2 + measureArmDifference() * Math.PI * 4;
+  return ((value - targetPhase) / 100) * Math.PI * 2
+    + measureArmDifference() * Math.PI * 4
+    + Number(phaseShift.value) * Math.PI / 180;
 }
 
 function setActiveNode(node) {
@@ -381,12 +390,12 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
   const detector = { x: 0.875, y: 0.52 };
   const opticalPaths = [
     { points: [source, splitter], color: "#ffc879", offset: 0 },
-    { points: [splitter, upperMirror, recombiner], color: "#77f6e1", offset: 0.18 },
-    { points: [splitter, lowerMirror, recombiner], color: "#ad8bff", offset: 0.43 },
+    { points: [splitter, upperMirror, recombiner], color: "#77f6e1", offset: 0.18, arm: "upper" },
+    { points: [splitter, lowerMirror, recombiner], color: "#ad8bff", offset: 0.43, arm: "lower" },
     { points: [recombiner, detector], color: beamColor, offset: 0.67 },
   ];
 
-  opticalPaths.forEach(({ points, color, offset }) => {
+  opticalPaths.forEach(({ points, color, offset, arm }) => {
     ctx.save();
     ctx.globalAlpha = 0.3 + match * 0.58;
     ctx.strokeStyle = color;
@@ -412,8 +421,9 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
     }
 
     [0, 0.5].forEach((pulseOffset) => {
-      const travelled = elapsed * 0.32 * w + (offset + pulseOffset) * totalLength;
-      const remaining = ((travelled % totalLength) + totalLength) % totalLength;
+      const pulsePhase = arm ? armWavePhases[arm] : elapsed * 0.32 + offset;
+      const travelFraction = ((pulsePhase + pulseOffset) % 1 + 1) % 1;
+      const remaining = travelFraction * totalLength;
       const segment = segments.find((item) => remaining <= item.startDistance + item.length) || segments[segments.length - 1];
       const localProgress = constrain((remaining - segment.startDistance) / segment.length, 0, 1);
       const pulseX = segment.start.x + (segment.end.x - segment.start.x) * localProgress;
@@ -511,6 +521,8 @@ function animateSplitter(timestamp) {
   channelPhases.forEach((phase, index) => {
     channelPhases[index] = ((phase + delta * speed * 0.42 * getChannelDirection(index)) % 1 + 1) % 1;
   });
+  armWavePhases.upper = ((armWavePhases.upper + delta * speed * 0.32 * (upperArmReversed ? -1 : 1)) % 1 + 1) % 1;
+  armWavePhases.lower = ((armWavePhases.lower + delta * speed * 0.32 * (lowerArmReversed ? -1 : 1)) % 1 + 1) % 1;
 
   const right = heldMovementKeys.has("arrowright") || heldMovementKeys.has("d");
   const left = heldMovementKeys.has("arrowleft") || heldMovementKeys.has("a");
@@ -631,6 +643,16 @@ function showGame() {
   });
   activeNode = splitter;
   selectedNodeLabel.textContent = "BS 01";
+  phaseShift.value = "0";
+  phaseShiftValue.value = "0°";
+  upperArmReversed = false;
+  lowerArmReversed = false;
+  upperFlowSwitch.setAttribute("aria-pressed", "false");
+  lowerFlowSwitch.setAttribute("aria-pressed", "false");
+  upperFlowSwitch.querySelector(".flow-state").textContent = "FORWARD";
+  lowerFlowSwitch.querySelector(".flow-state").textContent = "FORWARD";
+  armWavePhases.upper = 0.18;
+  armWavePhases.lower = 0.43;
   sceneElapsed = 0;
   channelPhases[0] = 0;
   channelPhases[1] = 0.23;
@@ -691,6 +713,24 @@ backButton.addEventListener("click", () => {
 
 waveSpeed.addEventListener("input", () => {
   waveSpeedValue.value = `${Number(waveSpeed.value).toFixed(1)}×`;
+});
+
+phaseShift.addEventListener("input", () => {
+  phaseShiftValue.value = `${Number(phaseShift.value)}°`;
+  drawLabScene(Number(phaseControl.value), sceneElapsed);
+  drawMeter(Number(phaseControl.value));
+});
+
+upperFlowSwitch.addEventListener("click", () => {
+  upperArmReversed = !upperArmReversed;
+  upperFlowSwitch.setAttribute("aria-pressed", String(upperArmReversed));
+  upperFlowSwitch.querySelector(".flow-state").textContent = upperArmReversed ? "REVERSED" : "FORWARD";
+});
+
+lowerFlowSwitch.addEventListener("click", () => {
+  lowerArmReversed = !lowerArmReversed;
+  lowerFlowSwitch.setAttribute("aria-pressed", String(lowerArmReversed));
+  lowerFlowSwitch.querySelector(".flow-state").textContent = lowerArmReversed ? "REVERSED" : "FORWARD";
 });
 
 phaseControl.addEventListener("input", () => {
