@@ -502,6 +502,38 @@ h2 { margin: 0; font-size: clamp(38px, 6vw, 58px); font-weight: 500; letter-spac
   box-shadow: 0 0 8px var(--mint);
 }
 .scene-hud-bottom { bottom: 10px; color: rgb(214 233 255 / 57%); }
+.wave-controls {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(190px, 1.2fr);
+  gap: 20px;
+  align-items: end;
+  margin: 3px 0 15px;
+  padding: 12px;
+  border: 1px solid rgb(173 139 255 / 16%);
+  background: rgb(9 15 31 / 70%);
+}
+.wave-direction-control, .wave-speed-control { display: grid; gap: 8px; color: #aab5ce; font: 8px var(--mono); letter-spacing: .1em; }
+.wave-direction-control select {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 28px 0 9px;
+  border: 1px solid rgb(119 246 225 / 24%);
+  border-radius: 0;
+  appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, #77f6e1 50%) calc(100% - 13px) 14px / 5px 5px no-repeat,
+    linear-gradient(135deg, #77f6e1 50%, transparent 50%) calc(100% - 9px) 14px / 5px 5px no-repeat,
+    #10182b;
+  color: #e7edff;
+  cursor: pointer;
+  font: 10px "DM Sans", sans-serif;
+}
+.wave-direction-control select:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.wave-direction-control option { background: #10182b; color: #e7edff; }
+.wave-speed-heading { display: flex; justify-content: space-between; }
+.wave-speed-heading output { color: var(--mint); }
+.wave-speed-control input[type="range"] { margin: 7px 0 9px; }
+.movement-hint { margin-top: 0; }
 .meter-wrap { overflow: hidden; border: 1px solid rgb(145 232 203 / 14%); background: #091722; }
 #interference-meter { display: block; width: 100%; height: auto; }
 .meter-labels { display: flex; justify-content: space-between; padding: 0 12px 11px; color: #748a8d; font: 8px var(--mono); letter-spacing: .08em; }
@@ -572,6 +604,7 @@ input[type="range"]::-moz-range-thumb {
   .scene-hud-top { top: 8px; }
   .scene-hud-bottom { bottom: 8px; }
   .lab-viewport { min-height: 160px; }
+  .wave-controls { grid-template-columns: 1fr; gap: 13px; }
   .movement-hint { gap: 5px; font-size: 7px; }
   .footer { font-size: 8px; }
 }

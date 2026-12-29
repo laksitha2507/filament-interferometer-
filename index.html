@@ -77,7 +77,7 @@
       <p class="dialog-intro">Bring the two light waves into phase to reveal a stable interference fringe.</p>
       <ol class="instruction-list">
         <li><span>01</span><div><b>Choose a level</b><p>Each sequence has a different filament resonance to find.</p></div></li>
-        <li><span>02</span><div><b>Guide the splitter</b><p>Use WASD or arrow keys, or click and drag the splitter into the center reticle.</p></div></li>
+        <li><span>02</span><div><b>Guide the splitter</b><p>Use WASD or arrow keys, or click and drag into the center reticle. Set channel flow and wave speed below the lab.</p></div></li>
         <li><span>03</span><div><b>Tune and lock</b><p>Adjust filament tension until the waves align, then lock the fringe.</p></div></li>
       </ol>
       <button class="play-button dialog-play" id="dialog-play" type="button">
@@ -91,11 +91,26 @@
         <h2 id="experiment-title">Find the <em>fringe.</em></h2>
         <p class="experiment-copy">Guide the splitter to the reticle, then tune the filament to align both waves.</p>
         <div class="lab-viewport">
-          <canvas id="lab-canvas" width="1200" height="520" role="application" tabindex="0" aria-describedby="splitter-controls" aria-label="Interactive vacuum-tube laboratory. Use WASD or arrow keys, or click and drag to move the wave splitter inside the glowing rails and into the center reticle.">
+          <canvas id="lab-canvas" width="1200" height="520" role="application" tabindex="0" aria-describedby="splitter-controls" aria-label="Animated vacuum-tube laboratory. Use WASD or arrow keys, or click and drag to move the wave splitter inside the glowing rails and into the center reticle.">
             A vacuum-tube laboratory with glowing optical equipment.
           </canvas>
           <div class="scene-hud scene-hud-top"><span>OBSERVATION BAY <b>// 07</b></span><span><i></i> VACUUM SEALED</span></div>
           <div class="scene-hud scene-hud-bottom"><span>OPTICAL BENCH</span><span>BEAM INTENSITY <b id="beam-intensity">50%</b></span></div>
+        </div>
+        <div class="wave-controls">
+          <label class="wave-direction-control" for="wave-direction">
+            <span>CHANNEL FLOW</span>
+            <select id="wave-direction" aria-label="Wave channel direction">
+              <option value="alternating">Alternating</option>
+              <option value="top-down">Top to bottom</option>
+              <option value="bottom-up">Bottom to top</option>
+              <option value="counterflow">Counterflow</option>
+            </select>
+          </label>
+          <label class="wave-speed-control" for="wave-speed">
+            <span class="wave-speed-heading"><span>WAVE SPEED</span><output id="wave-speed-value" for="wave-speed">1.0×</output></span>
+            <input id="wave-speed" type="range" min="0.25" max="2.5" step="0.05" value="1" aria-label="Wave animation speed">
+          </label>
         </div>
         <p class="movement-hint" id="splitter-controls"><span>WASD / ARROWS</span> MOVE SPLITTER <span>·</span> CLICK + DRAG <span>·</span> ALIGN TO CENTER RETICLE</p>
         <div class="meter-wrap">

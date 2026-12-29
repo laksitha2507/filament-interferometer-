@@ -21,6 +21,9 @@ const labCanvas = document.querySelector("#lab-canvas");
 const labViewport = document.querySelector(".lab-viewport");
 const labContext = labCanvas.getContext("2d");
 const beamIntensity = document.querySelector("#beam-intensity");
+const waveDirection = document.querySelector("#wave-direction");
+const waveSpeed = document.querySelector("#wave-speed");
+const waveSpeedValue = document.querySelector("#wave-speed-value");
 
 const levels = [
   { number: "01", name: "FIRST LIGHT", target: 72 },
@@ -29,10 +32,12 @@ const levels = [
 ];
 const splitter = { x: 0.38, y: 0.42, targetX: 0.38, targetY: 0.42 };
 const splitterBounds = { minX: 0.35, maxX: 0.65, minY: 0.39, maxY: 0.58 };
+const channelPhases = [0, 0.23, 0.46, 0.69];
 const heldMovementKeys = new Set();
 let activeLevel = 0;
 let animationFrame = 0;
 let lastAnimationTime = 0;
+let sceneElapsed = 0;
 let pointerDragging = false;
 
 function drawMeter(value, targetPhase = levels[activeLevel].target) {
@@ -92,7 +97,7 @@ function drawMeter(value, targetPhase = levels[activeLevel].target) {
   context.setLineDash([]);
 }
 
-function drawLabScene(tension = Number(phaseControl.value)) {
+function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElapsed) {
   const width = labViewport.clientWidth;
   const height = labViewport.clientHeight;
   if (!width || !height) return;
@@ -162,7 +167,7 @@ function drawLabScene(tension = Number(phaseControl.value)) {
     { x: 0.045, color: "#77f6e1" }, { x: 0.105, color: "#ad8bff" },
     { x: 0.895, color: "#ad8bff" }, { x: 0.955, color: "#77f6e1" },
   ];
-  channels.forEach(({ x, color }) => {
+  channels.forEach(({ x, color }, index) => {
     const glow = ctx.createLinearGradient((x - 0.012) * w, 0, (x + 0.012) * w, 0);
     glow.addColorStop(0, "rgba(8, 14, 29, 0)");
     glow.addColorStop(0.5, color);
@@ -173,6 +178,30 @@ function drawLabScene(tension = Number(phaseControl.value)) {
     ctx.shadowBlur = 12;
     ctx.fillStyle = glow;
     ctx.fillRect((x - 0.009) * w, 0.18 * h, 0.018 * w, 0.43 * h);
+    ctx.restore();
+
+    const progress = channelPhases[index];
+    const pulseY = (0.18 + progress * 0.43) * h;
+    const pulseRadius = Math.max(3, w * 0.007);
+    const pulseGlow = ctx.createRadialGradient(x * w, pulseY, 0, x * w, pulseY, pulseRadius * 3);
+    pulseGlow.addColorStop(0, "#f2fffc");
+    pulseGlow.addColorStop(0.2, color);
+    pulseGlow.addColorStop(1, "rgba(119, 246, 225, 0)");
+    ctx.save();
+    ctx.globalAlpha = 0.72 + match * 0.28;
+    ctx.fillStyle = pulseGlow;
+    ctx.beginPath();
+    ctx.arc(x * w, pulseY, pulseRadius * 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 9;
+    ctx.beginPath();
+    ctx.arc(x * w, pulseY, pulseRadius, 0, Math.PI * 2);
+    ctx.fillStyle = "#f2fffc";
+    ctx.fill();
+    ctx.stroke();
     ctx.restore();
   });
 
@@ -313,6 +342,27 @@ function drawLabScene(tension = Number(phaseControl.value)) {
   ctx.stroke();
   ctx.restore();
 
+  const beamSegments = [
+    { from: [0.2425, 0.52], to: [splitter.x, splitter.y] },
+    { from: [splitter.x, splitter.y], to: [0.7575, 0.52] },
+  ];
+  const beamProgress = (elapsed * 0.3) % 1;
+  const beamSegmentIndex = beamProgress < 0.5 ? 0 : 1;
+  const segmentProgress = beamProgress < 0.5 ? beamProgress * 2 : (beamProgress - 0.5) * 2;
+  const beamSegment = beamSegments[beamSegmentIndex];
+  const particleX = beamSegment.from[0] + (beamSegment.to[0] - beamSegment.from[0]) * segmentProgress;
+  const particleY = beamSegment.from[1] + (beamSegment.to[1] - beamSegment.from[1]) * segmentProgress;
+  const particleRadius = Math.max(3, w * 0.008);
+  ctx.save();
+  ctx.globalAlpha = 0.55 + match * 0.45;
+  ctx.shadowColor = beamColor;
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = beamColor;
+  ctx.beginPath();
+  ctx.arc(w * particleX, h * particleY, particleRadius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
   [[0.2, "#77f6e1"], [0.8, "#ffc879"]].forEach(([x, color]) => {
     ctx.beginPath();
     ctx.arc(w * x, h * 0.52, Math.max(3, w * 0.008), 0, Math.PI * 2);
@@ -358,11 +408,29 @@ function constrain(value, minimum, maximum) {
   return Math.min(maximum, Math.max(minimum, value));
 }
 
+function getChannelDirection(index) {
+  switch (waveDirection.value) {
+    case "top-down":
+      return 1;
+    case "bottom-up":
+      return -1;
+    case "counterflow":
+      return index < 2 ? 1 : -1;
+    default:
+      return index % 2 === 0 ? 1 : -1;
+  }
+}
+
 function animateSplitter(timestamp) {
   const delta = lastAnimationTime
     ? Math.min((timestamp - lastAnimationTime) / 1000, 0.05)
     : 1 / 60;
   lastAnimationTime = timestamp;
+  const speed = Number(waveSpeed.value);
+  sceneElapsed += delta * speed;
+  channelPhases.forEach((phase, index) => {
+    channelPhases[index] = ((phase + delta * speed * 0.42 * getChannelDirection(index)) % 1 + 1) % 1;
+  });
 
   const right = heldMovementKeys.has("arrowright") || heldMovementKeys.has("d");
   const left = heldMovementKeys.has("arrowleft") || heldMovementKeys.has("a");
@@ -377,12 +445,9 @@ function animateSplitter(timestamp) {
   const easing = 1 - Math.exp(-14 * delta);
   splitter.x += (splitter.targetX - splitter.x) * easing;
   splitter.y += (splitter.targetY - splitter.y) * easing;
-  drawLabScene();
+  drawLabScene(Number(phaseControl.value), sceneElapsed);
 
-  const stillMoving = heldMovementKeys.size > 0
-    || Math.abs(splitter.targetX - splitter.x) > 0.0005
-    || Math.abs(splitter.targetY - splitter.y) > 0.0005;
-  if (stillMoving) {
+  if (!gameScreen.hidden) {
     animationFrame = requestAnimationFrame(animateSplitter);
   } else {
     animationFrame = 0;
@@ -437,7 +502,7 @@ labCanvas.addEventListener("pointercancel", () => {
 window.addEventListener("blur", () => heldMovementKeys.clear());
 
 function resizeLabCanvas() {
-  drawLabScene();
+  drawLabScene(Number(phaseControl.value), sceneElapsed);
 }
 
 if ("ResizeObserver" in window) {
@@ -459,10 +524,16 @@ function showGame() {
   splitter.y = 0.42;
   splitter.targetX = splitter.x;
   splitter.targetY = splitter.y;
+  sceneElapsed = 0;
+  channelPhases[0] = 0;
+  channelPhases[1] = 0.23;
+  channelPhases[2] = 0.46;
+  channelPhases[3] = 0.69;
   gameMessage.textContent = "Align the splitter with the reticle, then tune the filament.";
   gameMessage.classList.remove("success");
   resizeLabCanvas();
   drawMeter(Number(phaseControl.value));
+  requestSplitterAnimation();
   labCanvas.focus();
 }
 
@@ -502,17 +573,25 @@ instructionsDialog.addEventListener("click", (event) => {
 });
 
 backButton.addEventListener("click", () => {
+  if (animationFrame) cancelAnimationFrame(animationFrame);
+  animationFrame = 0;
+  lastAnimationTime = 0;
+  heldMovementKeys.clear();
   gameScreen.hidden = true;
   titleScreen.hidden = false;
   playButton.focus();
 });
 
+waveSpeed.addEventListener("input", () => {
+  waveSpeedValue.value = `${Number(waveSpeed.value).toFixed(1)}×`;
+});
+
 phaseControl.addEventListener("input", () => {
   const value = Number(phaseControl.value);
   phaseValue.value = `${value}%`;
-  gameMessage.textContent = "Adjust the tension, then lock the fringe.";
+  gameMessage.textContent = "Align the splitter with the reticle, then tune the filament.";
   gameMessage.classList.remove("success");
-  drawLabScene(value);
+  drawLabScene(value, sceneElapsed);
   drawMeter(value);
 });
 
