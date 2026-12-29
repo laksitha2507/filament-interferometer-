@@ -25,6 +25,12 @@ const beamIntensity = document.querySelector("#beam-intensity");
 const scoreValue = document.querySelector("#score-value");
 const highScoreValue = document.querySelector("#high-score-value");
 const scoreStorageWarning = document.querySelector("#score-storage-warning");
+const timerValue = document.querySelector("#timer-value");
+const livesValue = document.querySelector("#lives-value");
+const gameOverDialog = document.querySelector("#game-over-dialog");
+const gameOverMessage = document.querySelector("#game-over-message");
+const restartGameButton = document.querySelector("#restart-game-button");
+const returnTitleButton = document.querySelector("#return-title-button");
 const pathDifferenceDisplay = document.querySelector("#path-difference");
 const phaseDifferenceDisplay = document.querySelector("#phase-difference");
 const selectedNodeLabel = document.querySelector("#selected-node-label");
@@ -51,6 +57,8 @@ const ANODE_START_TEMPERATURE = 22;
 const ANODE_WARNING_TEMPERATURE = 75;
 const ANODE_DANGER_TEMPERATURE = 100;
 const ANODE_MAX_TEMPERATURE = 120;
+const MISSION_DURATION = 120;
+const STARTING_LIVES = 3;
 const HIGH_SCORE_STORAGE_KEY = "filament-interferometer-high-score";
 
 function formatScore(value) {
@@ -103,6 +111,43 @@ function awardPoints(points) {
     saveHighScore(highScore);
   }
   updateScoreDisplay();
+}
+
+function formatTime(seconds) {
+  const totalSeconds = Math.max(0, Math.ceil(seconds));
+  const minutes = Math.floor(totalSeconds / 60);
+  const remainingSeconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+function updateRunHud() {
+  const formattedTime = formatTime(timeRemaining);
+  if (timerValue.textContent !== formattedTime) timerValue.textContent = formattedTime;
+  timerValue.classList.toggle("is-low", timeRemaining <= 15);
+  livesValue.textContent = String(lives);
+  livesValue.classList.toggle("is-low", lives === 1);
+}
+
+function endGame(reason) {
+  if (gameOver) return;
+  gameOver = true;
+  heldMovementKeys.clear();
+  if (animationFrame) cancelAnimationFrame(animationFrame);
+  animationFrame = 0;
+  lastAnimationTime = 0;
+  gameOverMessage.textContent = reason === "time"
+    ? "The mission timer expired before the experiment was complete."
+    : "All three lives have been lost. The laboratory is shutting down.";
+  gameOverDialog.showModal();
+}
+
+function loseLife(reason) {
+  if (gameOver) return;
+  lives = Math.max(0, lives - 1);
+  updateRunHud();
+  gameMessage.textContent = `${reason} ${lives} ${lives === 1 ? "life" : "lives"} remain.`;
+  gameMessage.classList.remove("success");
+  if (lives === 0) endGame("lives");
 }
 
 const levels = [
@@ -207,7 +252,12 @@ let scoreStorageAvailable = true;
 let highScore = loadHighScore();
 let cancellationAwarded = false;
 let cancellationRipple = null;
+let timeRemaining = MISSION_DURATION;
+let lives = STARTING_LIVES;
+let gameOver = false;
+let anodeLifePenaltyApplied = false;
 updateScoreDisplay();
+updateRunHud();
 
 const laboratorySwitches = [
   { arm: "upper", x: 0.25, y: 0.8, label: "ARM A" },
@@ -358,6 +408,10 @@ function updateAnodeTemperatures(delta, speed) {
       gameMessage.textContent = "THERMAL WARNING — GLASS ANODES ARE RUNNING HOT.";
       gameMessage.classList.remove("success");
     }
+  }
+  if (severity === "danger" && !anodeLifePenaltyApplied) {
+    anodeLifePenaltyApplied = true;
+    loseLife("Critical anode overheating.");
   }
   updateAnodeMonitor();
 }
@@ -1026,6 +1080,11 @@ function animateSplitter(timestamp) {
   const speed = Number(waveSpeed.value);
   updateEmpPulse(delta);
   updateAnodeTemperatures(delta, speed);
+  if (!gameOver) {
+    timeRemaining = Math.max(0, timeRemaining - delta);
+    updateRunHud();
+    if (timeRemaining === 0) endGame("time");
+  }
   sceneElapsed += delta * speed;
   channelPhases.forEach((phase, index) => {
     channelPhases[index] = ((phase + delta * speed * 0.42 * getChannelDirection(index)) % 1 + 1) % 1;
@@ -1053,7 +1112,7 @@ function animateSplitter(timestamp) {
   drawLabScene(Number(phaseControl.value), sceneElapsed);
   drawMeter(Number(phaseControl.value));
 
-  if (!gameScreen.hidden) {
+  if (!gameScreen.hidden && !gameOver) {
     animationFrame = requestAnimationFrame(animateSplitter);
   } else {
     animationFrame = 0;
@@ -1186,7 +1245,12 @@ function showGame() {
   anodeTemperatures = { upper: ANODE_START_TEMPERATURE, lower: ANODE_START_TEMPERATURE };
   anodeUiSignature = "";
   score = 0;
+  timeRemaining = MISSION_DURATION;
+  lives = STARTING_LIVES;
+  gameOver = false;
+  anodeLifePenaltyApplied = false;
   updateScoreDisplay();
+  updateRunHud();
   cancellationAwarded = false;
   cancellationRipple = null;
   syncArmSwitchState("upper");
@@ -1209,6 +1273,14 @@ function showGame() {
 }
 
 playButton.addEventListener("click", showGame);
+restartGameButton.addEventListener("click", () => {
+  gameOverDialog.close();
+  showGame();
+});
+returnTitleButton.addEventListener("click", () => {
+  gameOverDialog.close();
+  backButton.click();
+});
 
 levelButton.addEventListener("click", () => {
   const isExpanded = levelButton.getAttribute("aria-expanded") === "true";
@@ -1267,8 +1339,7 @@ phaseShift.addEventListener("input", () => {
 cancelButton.addEventListener("click", () => {
   const phaseError = getDestructivePhaseError();
   if (phaseError > 0.3) {
-    gameMessage.textContent = "Set the returning waves to opposite phase before triggering cancellation.";
-    gameMessage.classList.remove("success");
+    loseLife("Mistimed cancellation attempt.");
     return;
   }
   if (cancellationAwarded) {

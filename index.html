@@ -78,11 +78,24 @@
       <ol class="instruction-list">
         <li><span>01</span><div><b>Choose a level</b><p>Each sequence has a different channel maze, wall layout, and filament resonance.</p></div></li>
         <li><span>02</span><div><b>Shape and shift the waves</b><p>Drag splitters or mirrors and reverse wave direction with the arm switches. Watch EMP warnings and monitor anode heat; slower waves heat the glass more gradually.</p></div></li>
-        <li><span>03</span><div><b>Lock or cancel</b><p>Align waves to lock the fringe. Set a 180° phase difference and trigger cancellation to erase a ripple and earn 100 points.</p></div></li>
+        <li><span>03</span><div><b>Survive the mission</b><p>Beat the 2-minute timer. A mistimed cancellation or critical anode temperature costs a life; lose all three lives or run out of time and the mission ends.</p></div></li>
+        <li><span>04</span><div><b>Lock or cancel</b><p>Align waves to lock the fringe. Set a 180° phase difference and trigger cancellation to erase a ripple and earn 100 points.</p></div></li>
       </ol>
       <button class="play-button dialog-play" id="dialog-play" type="button">
         <span class="play-icon" aria-hidden="true"></span><span>GOT IT — LET'S GO</span><span class="button-arrow" aria-hidden="true">↗</span>
       </button>
+    </dialog>
+
+    <dialog class="instructions-dialog game-over-dialog" id="game-over-dialog" aria-labelledby="game-over-title">
+      <p class="eyebrow">MISSION ENDED <span class="eyebrow-line"></span> FIELD REPORT</p>
+      <h2 id="game-over-title">Game <em>over.</em></h2>
+      <p class="dialog-intro" id="game-over-message">The mission has ended.</p>
+      <div class="game-over-actions">
+        <button class="play-button dialog-play" id="restart-game-button" type="button">
+          <span class="play-icon" aria-hidden="true"></span><span>RESTART MISSION</span><span class="button-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button class="menu-button" id="return-title-button" type="button">RETURN TO TITLE</button>
+      </div>
     </dialog>
 
     <section class="game-screen" id="game-screen" aria-labelledby="experiment-title" hidden>
@@ -94,7 +107,7 @@
           <canvas id="lab-canvas" width="1200" height="520" role="application" tabindex="0" aria-describedby="splitter-controls" aria-label="Interactive tungsten-glow interferometer with narrow channels, wall obstacles, two arm direction switches, periodic EMP warnings, and glass anodes that change color as they heat.">
             A vacuum-tube laboratory with glowing optical equipment.
           </canvas>
-          <div class="scene-hud scene-hud-top"><span>TUNGSTEN INTERFEROMETER <b>// 08</b></span><span>SCORE <b id="score-value">0000</b> <i></i> VACUUM SEALED</span></div>
+          <div class="scene-hud scene-hud-top"><span>TUNGSTEN INTERFEROMETER <b>// 08</b></span><span class="run-hud"><span>TIME <b id="timer-value">02:00</b></span><span>LIVES <b id="lives-value">3</b></span><span>SCORE <b id="score-value">0000</b></span></span></div>
           <div class="scene-hud scene-hud-bottom"><span>ARM Δ <b id="path-difference">0.000</b></span><span>PHASE <b id="phase-difference">0°</b></span><span>FRINGE <b id="beam-intensity">50%</b></span><span>HIGH <b id="high-score-value">0000</b></span></div>
         </div>
         <p class="score-storage-warning" id="score-storage-warning" role="status" hidden></p>
