@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111d">
+  <title>Filament Interferometer</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="game-shell">
+    <div class="lab-scene" aria-hidden="true">
+      <div class="lab-window"></div>
+      <div class="ceiling-light"></div>
+      <div class="lab-bench"></div>
+      <div class="instrument instrument-left"><span></span></div>
+      <div class="instrument instrument-right"><span></span></div>
+      <div class="laser-line"></div>
+      <div class="dust dust-one"></div>
+      <div class="dust dust-two"></div>
+      <div class="dust dust-three"></div>
+    </div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="wordmark" href="#" aria-label="Filament Interferometer home">
+        <span class="brand-mark" aria-hidden="true">F</span>
+        <span>FIELD NOTES <b>/ 01</b></span>
+      </a>
+      <div class="system-status"><span class="status-dot"></span> LAB SYSTEMS ONLINE</div>
+    </header>
+
+    <section class="title-screen" id="title-screen" aria-labelledby="game-title">
+      <div class="title-copy">
+        <p class="eyebrow"><span>INTERACTIVE EXPERIMENT</span><span class="eyebrow-line"></span><span>EST. 2084</span></p>
+        <h1 id="game-title">FILAMENT<br><em>INTERFEROMETER</em></h1>
+        <p class="intro">A quiet experiment in light, matter, and the space between.</p>
+        <button class="play-button" id="play-button" type="button">
+          <span class="play-icon" aria-hidden="true"></span>
+          <span>BEGIN EXPERIMENT</span>
+          <span class="button-arrow" aria-hidden="true">↗</span>
+        </button>
+        <p class="hint">A GAME OF PRECISION &amp; PATIENCE</p>
+      </div>
+      <div class="title-index" aria-hidden="true"><span>FIG. 01</span><span>OPTICAL<br>RESEARCH UNIT</span></div>
+      <div class="scroll-mark" aria-hidden="true"><span></span> OBSERVE</div>
+    </section>
+
+    <section class="game-screen" id="game-screen" aria-labelledby="experiment-title" hidden>
+      <div class="experiment-panel">
+        <p class="eyebrow">EXPERIMENT 001 <span class="eyebrow-line"></span> PHASE ALIGNMENT</p>
+        <h2 id="experiment-title">Find the <em>fringe.</em></h2>
+        <p class="experiment-copy">Tune the filament until both light waves meet in phase.</p>
+        <div class="meter-wrap">
+          <canvas id="interference-meter" width="640" height="180" aria-label="Interference pattern meter"></canvas>
+          <div class="meter-labels"><span>OUT OF PHASE</span><span>IN PHASE</span><span>OUT OF PHASE</span></div>
+        </div>
+        <label class="tuning-label" for="phase-control"><span>FILAMENT TENSION</span><output id="phase-value" for="phase-control">50%</output></label>
+        <input id="phase-control" type="range" min="0" max="100" value="50" aria-label="Tune filament tension">
+        <button class="play-button lock-button" id="lock-button" type="button">
+          <span class="play-icon" aria-hidden="true"></span>
+          <span>LOCK THE FRINGE</span>
+          <span class="button-arrow" aria-hidden="true">↗</span>
+        </button>
+        <p class="game-message" id="game-message" aria-live="polite">Adjust the tension, then lock the fringe.</p>
+        <button class="back-button" id="back-button" type="button">← BACK TO TITLE</button>
+      </div>
+    </section>
+
+    <footer class="footer"><span>LIGHT IS A THING THAT TRAVELS</span><span>01 — 04</span></footer>
+  </main>
+</body>
+</html>
