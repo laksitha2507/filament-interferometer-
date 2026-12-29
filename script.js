@@ -17,6 +17,10 @@ const phaseValue = document.querySelector("#phase-value");
 const gameMessage = document.querySelector("#game-message");
 const meter = document.querySelector("#interference-meter");
 const context = meter.getContext("2d");
+const labCanvas = document.querySelector("#lab-canvas");
+const labViewport = document.querySelector(".lab-viewport");
+const labContext = labCanvas.getContext("2d");
+const beamIntensity = document.querySelector("#beam-intensity");
 
 const levels = [
   { number: "01", name: "FIRST LIGHT", target: 72 },
@@ -82,6 +86,234 @@ function drawMeter(value, targetPhase = levels[activeLevel].target) {
   context.setLineDash([]);
 }
 
+function drawLabScene(tension = Number(phaseControl.value)) {
+  const width = labViewport.clientWidth;
+  const height = labViewport.clientHeight;
+  if (!width || !height) return;
+
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const pixelWidth = Math.round(width * pixelRatio);
+  const pixelHeight = Math.round(height * pixelRatio);
+  if (labCanvas.width !== pixelWidth || labCanvas.height !== pixelHeight) {
+    labCanvas.width = pixelWidth;
+    labCanvas.height = pixelHeight;
+  }
+  labContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+  const ctx = labContext;
+  const w = width;
+  const h = height;
+  const target = levels[activeLevel].target;
+  const match = Math.max(0, 1 - Math.abs(tension - target) / 50);
+  const beamColor = match > 0.72 ? "#77f6e1" : "#ad8bff";
+  beamIntensity.textContent = `${Math.round(match * 100)}%`;
+  ctx.clearRect(0, 0, w, h);
+
+  const wallGradient = ctx.createLinearGradient(0, 0, 0, h);
+  wallGradient.addColorStop(0, "#17223c");
+  wallGradient.addColorStop(0.58, "#111b31");
+  wallGradient.addColorStop(1, "#080e1d");
+  ctx.fillStyle = wallGradient;
+  ctx.fillRect(0, 0, w, h);
+
+  const polygon = (points, fill, stroke) => {
+    ctx.beginPath();
+    points.forEach(([x, y], index) => {
+      if (index === 0) ctx.moveTo(x * w, y * h);
+      else ctx.lineTo(x * w, y * h);
+    });
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+  };
+
+  const leftWallGradient = ctx.createLinearGradient(0, 0, w * 0.27, h * 0.5);
+  leftWallGradient.addColorStop(0, "#182743");
+  leftWallGradient.addColorStop(1, "#10182c");
+  polygon([[0, 0], [0.26, 0.14], [0.26, 0.66], [0, 0.84]], leftWallGradient, null);
+  polygon([[0.74, 0.14], [1, 0], [1, 0.84], [0.74, 0.66]], "#111d36", null);
+  polygon([[0.26, 0.14], [0.74, 0.14], [0.74, 0.66], [0.26, 0.66]], "rgba(12, 21, 39, 0.58)", "rgba(163, 190, 255, 0.16)");
+
+  ctx.lineWidth = 1;
+  for (let index = 1; index < 6; index += 1) {
+    const x = 0.26 + index * 0.08;
+    ctx.strokeStyle = "rgba(178, 200, 255, 0.07)";
+    ctx.beginPath();
+    ctx.moveTo(x * w, 0.15 * h);
+    ctx.lineTo(x * w, 0.65 * h);
+    ctx.stroke();
+  }
+
+  const channels = [
+    { x: 0.045, color: "#77f6e1" }, { x: 0.105, color: "#ad8bff" },
+    { x: 0.895, color: "#ad8bff" }, { x: 0.955, color: "#77f6e1" },
+  ];
+  channels.forEach(({ x, color }) => {
+    const glow = ctx.createLinearGradient((x - 0.012) * w, 0, (x + 0.012) * w, 0);
+    glow.addColorStop(0, "rgba(8, 14, 29, 0)");
+    glow.addColorStop(0.5, color);
+    glow.addColorStop(1, "rgba(8, 14, 29, 0)");
+    ctx.save();
+    ctx.globalAlpha = 0.52 + match * 0.36;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = glow;
+    ctx.fillRect((x - 0.009) * w, 0.18 * h, 0.018 * w, 0.43 * h);
+    ctx.restore();
+  });
+
+  const floorGradient = ctx.createLinearGradient(0, h * 0.62, 0, h);
+  floorGradient.addColorStop(0, "#18243a");
+  floorGradient.addColorStop(1, "#0b1120");
+  polygon([[0, 0.68], [0.25, 0.62], [0.75, 0.62], [1, 0.68], [1, 1], [0, 1]], floorGradient, null);
+  ctx.strokeStyle = "rgba(133, 171, 230, 0.14)";
+  ctx.lineWidth = 1;
+  for (let index = 0; index <= 8; index += 1) {
+    const x = index / 8;
+    ctx.beginPath();
+    ctx.moveTo(w * (0.5 + (x - 0.5) * 0.5), h * 0.64);
+    ctx.lineTo(w * x, h);
+    ctx.stroke();
+  }
+  for (let index = 1; index <= 3; index += 1) {
+    const y = 0.64 + index * 0.09;
+    ctx.beginPath();
+    ctx.moveTo(w * (0.5 - (y - 0.64) * 1.65), h * y);
+    ctx.lineTo(w * (0.5 + (y - 0.64) * 1.65), h * y);
+    ctx.stroke();
+  }
+
+  polygon([[0.17, 0.62], [0.83, 0.62], [0.89, 0.68], [0.11, 0.68]],
+    "#29334b", "rgba(176, 202, 255, 0.32)");
+  ctx.strokeStyle = "rgba(119, 246, 225, 0.46)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.13, h * 0.68);
+  ctx.lineTo(w * 0.87, h * 0.68);
+  ctx.stroke();
+
+  function drawTube(x, color, glow, tubeHeight) {
+    const tubeWidth = w * 0.035;
+    const base = h * 0.615;
+    const tubeTop = base - tubeHeight;
+    const left = x * w - tubeWidth / 2;
+    const tubeGradient = ctx.createLinearGradient(left, 0, left + tubeWidth, 0);
+    tubeGradient.addColorStop(0, "rgba(194, 221, 255, 0.04)");
+    tubeGradient.addColorStop(0.5, "rgba(198, 225, 255, 0.23)");
+    tubeGradient.addColorStop(1, "rgba(194, 221, 255, 0.04)");
+    ctx.beginPath();
+    ctx.moveTo(left, base);
+    ctx.lineTo(left, tubeTop + tubeWidth * 0.48);
+    ctx.quadraticCurveTo(left, tubeTop, x * w, tubeTop);
+    ctx.quadraticCurveTo(left + tubeWidth, tubeTop, left + tubeWidth, tubeTop + tubeWidth * 0.48);
+    ctx.lineTo(left + tubeWidth, base);
+    ctx.closePath();
+    ctx.fillStyle = tubeGradient;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(207, 231, 255, 0.5)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.save();
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 13;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x * w, tubeTop + tubeWidth * 0.5);
+    ctx.lineTo(x * w, base - h * 0.025);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#242d42";
+    ctx.fillRect(left - 3, base, tubeWidth + 6, h * 0.035);
+  }
+
+  drawTube(0.37, "#77f6e1", "rgba(70, 255, 221, 0.8)", h * 0.19);
+  drawTube(0.63, "#ad8bff", "rgba(155, 100, 255, 0.8)", h * 0.22);
+
+  function drawInstrument(x, label, accent) {
+    const boxWidth = w * 0.085;
+    const boxHeight = h * 0.13;
+    const left = x * w - boxWidth / 2;
+    const top = h * 0.47;
+    const caseGradient = ctx.createLinearGradient(left, top, left + boxWidth, top + boxHeight);
+    caseGradient.addColorStop(0, "#37435d");
+    caseGradient.addColorStop(1, "#131b2e");
+    ctx.fillStyle = caseGradient;
+    ctx.fillRect(left, top, boxWidth, boxHeight);
+    ctx.strokeStyle = "rgba(190, 212, 255, 0.43)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(left, top, boxWidth, boxHeight);
+    ctx.fillStyle = "#091321";
+    ctx.fillRect(left + boxWidth * 0.14, top + boxHeight * 0.16, boxWidth * 0.72, boxHeight * 0.42);
+    ctx.save();
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 9;
+    ctx.fillStyle = accent;
+    ctx.fillRect(left + boxWidth * 0.2, top + boxHeight * 0.28, boxWidth * 0.6, 2);
+    ctx.restore();
+    for (let dial = 0; dial < 3; dial += 1) {
+      ctx.beginPath();
+      ctx.arc(left + boxWidth * (0.24 + dial * 0.26), top + boxHeight * 0.77, Math.max(2, w * 0.004), 0, Math.PI * 2);
+      ctx.fillStyle = dial === 1 ? accent : "#8795b2";
+      ctx.fill();
+    }
+    ctx.fillStyle = "rgba(220, 232, 255, 0.72)";
+    ctx.font = `${Math.max(6, Math.round(w * 0.012))}px monospace`;
+    ctx.textAlign = "center";
+    ctx.fillText(label, x * w, top + boxHeight + h * 0.05);
+  }
+
+  drawInstrument(0.2, "EMITTER", "#77f6e1");
+  drawInstrument(0.5, "SPLITTER", "#ad8bff");
+  drawInstrument(0.8, "SENSOR", "#ffc879");
+
+  ctx.save();
+  ctx.globalAlpha = 0.55 + match * 0.45;
+  ctx.strokeStyle = beamColor;
+  ctx.lineWidth = 1.5 + match * 2;
+  ctx.shadowColor = beamColor;
+  ctx.shadowBlur = 7 + match * 16;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.2, h * 0.52);
+  ctx.lineTo(w * 0.5, h * 0.52);
+  ctx.lineTo(w * 0.5, h * 0.31);
+  ctx.lineTo(w * 0.71, h * 0.31);
+  ctx.lineTo(w * 0.71, h * 0.52);
+  ctx.lineTo(w * 0.8, h * 0.52);
+  ctx.stroke();
+  ctx.restore();
+
+  [[0.2, "#77f6e1"], [0.5, "#ad8bff"], [0.71, "#ffc879"], [0.8, beamColor]].forEach(([x, color]) => {
+    ctx.beginPath();
+    ctx.arc(w * x, h * 0.52, Math.max(3, w * 0.008), 0, Math.PI * 2);
+    ctx.fillStyle = "#0b1325";
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 9;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  });
+}
+
+function resizeLabCanvas() {
+  drawLabScene();
+}
+
+if ("ResizeObserver" in window) {
+  const labResizeObserver = new ResizeObserver(resizeLabCanvas);
+  labResizeObserver.observe(labViewport);
+} else {
+  window.addEventListener("resize", resizeLabCanvas);
+}
+
 function showGame() {
   levelMenu.hidden = true;
   levelButton.setAttribute("aria-expanded", "false");
@@ -92,6 +324,7 @@ function showGame() {
   phaseValue.value = "50%";
   gameMessage.textContent = "Adjust the tension, then lock the fringe.";
   gameMessage.classList.remove("success");
+  resizeLabCanvas();
   drawMeter(Number(phaseControl.value));
   phaseControl.focus();
 }
@@ -142,6 +375,7 @@ phaseControl.addEventListener("input", () => {
   phaseValue.value = `${value}%`;
   gameMessage.textContent = "Adjust the tension, then lock the fringe.";
   gameMessage.classList.remove("success");
+  drawLabScene(value);
   drawMeter(value);
 });
 
