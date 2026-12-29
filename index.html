@@ -57,7 +57,7 @@
               <p>SELECT SEQUENCE</p>
               <button class="level-option is-selected" type="button" data-level="0"><span>01</span><span>GUIDED LABORATORY</span><span>›</span></button>
               <button class="level-option" type="button" data-level="1"><span>02</span><span>MULTI-WAVE ARRAY</span><span>›</span></button>
-              <button class="level-option" type="button" data-level="2"><span>03</span><span>DEEP FIELD</span><span>›</span></button>
+              <button class="level-option" type="button" data-level="2"><span>03</span><span>EMP LABORATORY</span><span>›</span></button>
             </div>
           </div>
           <button class="menu-button instructions-button" id="instructions-button" type="button">
@@ -113,7 +113,7 @@
           </div>
         </aside>
         <div class="lab-viewport">
-          <canvas id="lab-canvas" width="1200" height="520" role="application" tabindex="0" aria-describedby="splitter-controls" aria-label="Interactive tungsten-glow interferometer with narrow channels, wall obstacles, optical arm direction switches, periodic EMP warnings, and glass anodes that change color as they heat. Level 2 adds an extra branch path and switch.">
+          <canvas id="lab-canvas" width="1200" height="520" role="application" tabindex="0" aria-describedby="splitter-controls" aria-label="Interactive tungsten-glow interferometer with narrow channels, movable optical nodes, arm direction switches, periodic EMP warnings, and glass anodes that change color as they heat.">
             A vacuum-tube laboratory with glowing optical equipment.
           </canvas>
           <div class="scene-hud scene-hud-top"><span>TUNGSTEN INTERFEROMETER <b>// 08</b></span><span class="run-hud"><span>TIME <b id="timer-value">02:00</b></span><span>LIVES <b id="lives-value">3</b></span><span>SCORE <b id="score-value">0000</b></span></span></div>
@@ -172,7 +172,7 @@
         </div>
         <label class="tuning-label" for="phase-control"><span>FILAMENT TENSION</span><output id="phase-value" for="phase-control">50%</output></label>
         <input id="phase-control" type="range" min="0" max="100" value="50" aria-label="Tune filament tension">
-        <p class="cancellation-hint">Tune filament and phase shift until PHASE reads 180°, then trigger cancellation.</p>
+        <p class="cancellation-hint" id="phase-goal">Tune filament and phase shift until PHASE reads 180°, then trigger cancellation.</p>
         <button class="cancel-button" id="cancel-button" type="button">
           <span class="cancel-icon" aria-hidden="true">✳</span>
           <span>TRIGGER RIPPLE CANCELLATION</span>

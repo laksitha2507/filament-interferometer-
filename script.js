@@ -11,6 +11,8 @@ const levelOptions = document.querySelectorAll(".level-option");
 const experimentLevel = document.querySelector("#experiment-level");
 const experimentCopy = document.querySelector("#experiment-copy");
 const defaultExperimentCopy = experimentCopy.textContent;
+const phaseGoal = document.querySelector("#phase-goal");
+const defaultPhaseGoal = phaseGoal.textContent;
 const instructionsButton = document.querySelector("#instructions-button");
 const instructionsDialog = document.querySelector("#instructions-dialog");
 const closeInstructionsButton = document.querySelector("#close-instructions");
@@ -234,7 +236,25 @@ const levels = [
     },
   },
   {
-    number: "03", name: "DEEP FIELD", target: 87,
+    number: "03", name: "EMP LABORATORY", target: 87,
+    empInterval: 12,
+    cancellationTolerance: 0.14,
+    description: "Navigate the tight Deep Field channels under frequent EMP pulses. The latest switch locks for 5 seconds after each pulse; cancellation requires PHASE within about 8° of 180°.",
+    phaseGoal: "EMP Laboratory: set PHASE within 8° of 180°, then cancel. EMP repeats every 12s with a 3s warning and 5s switch lock.",
+    tutorial: [
+      {
+        title: "EMP cycle accelerated",
+        copy: "The EMP repeats every 12 seconds after your first switch use. It warns for 3 seconds, then locks the most recently used switch for 5 seconds.",
+      },
+      {
+        title: "Plan around the lock",
+        copy: "Follow the warning and lock countdown. The other controls remain available while the targeted switch is locked, but the next pulse arrives quickly.",
+      },
+      {
+        title: "Narrow cancellation window",
+        copy: "Cancellation succeeds only when PHASE is within about 8° of 180°. A mistimed attempt costs a life, so tune carefully before triggering it.",
+      },
+    ],
     layout: {
       walls: [
         { x: 0.57, blocks: [[0.14, 0.22], [0.32, 0.72], [0.82, 0.9]] },
@@ -356,11 +376,16 @@ function isEmpSwitchLocked(arm) {
   return empLockRemaining > 0 && empLockedArm === arm;
 }
 
+function getEmpInterval() {
+  return levels[activeLevel].empInterval || EMP_INTERVAL;
+}
+
 function updateEmpMonitor() {
   let state;
   let message;
   let countdown;
-  const cycleProgress = empCycleElapsed % EMP_INTERVAL;
+  const empInterval = getEmpInterval();
+  const cycleProgress = empCycleElapsed % empInterval;
 
   if (!empCycleArmed) {
     state = "standby";
@@ -373,11 +398,11 @@ function updateEmpMonitor() {
   } else if (empWarning) {
     state = "warning";
     message = "WARNING — EMP PULSE IMMINENT";
-    countdown = `PULSE IN ${Math.ceil(EMP_INTERVAL - cycleProgress)}s`;
+    countdown = `PULSE IN ${Math.ceil(empInterval - cycleProgress)}s`;
   } else {
     state = "armed";
     message = "EMP CYCLE ARMED";
-    countdown = `${Math.ceil(EMP_INTERVAL - EMP_WARNING_DURATION - cycleProgress)}s TO WARNING`;
+    countdown = `${Math.ceil(empInterval - EMP_WARNING_DURATION - cycleProgress)}s TO WARNING`;
   }
 
   const signature = `${state}|${message}|${countdown}`;
@@ -395,10 +420,11 @@ function updateEmpMonitor() {
 function updateEmpPulse(delta) {
   if (!empCycleArmed) return;
 
-  const previousCycle = Math.floor(empCycleElapsed / EMP_INTERVAL);
+  const empInterval = getEmpInterval();
+  const previousCycle = Math.floor(empCycleElapsed / empInterval);
   empCycleElapsed += delta;
-  const currentCycle = Math.floor(empCycleElapsed / EMP_INTERVAL);
-  const cycleProgress = empCycleElapsed % EMP_INTERVAL;
+  const currentCycle = Math.floor(empCycleElapsed / empInterval);
+  const cycleProgress = empCycleElapsed % empInterval;
   if (currentCycle > previousCycle && currentCycle > 0) {
     empLockedArm = lastUsedArm;
     const lockedName = empLockedArm === "branch" ? "BRANCH C" : `${empLockedArm.toUpperCase()} ARM`;
@@ -406,7 +432,7 @@ function updateEmpPulse(delta) {
     gameMessage.classList.remove("success");
   }
 
-  empWarning = cycleProgress >= EMP_INTERVAL - EMP_WARNING_DURATION;
+  empWarning = cycleProgress >= empInterval - EMP_WARNING_DURATION;
   empPulseRemaining = currentCycle > 0 && cycleProgress < EMP_FLASH_DURATION
     ? EMP_FLASH_DURATION - cycleProgress
     : 0;
@@ -584,6 +610,10 @@ function getDestructivePhaseError() {
   const phaseError = calculatePhaseError(Number(phaseControl.value), levels[activeLevel].target);
   const normalizedPhase = Math.atan2(Math.sin(phaseError), Math.cos(phaseError));
   return Math.abs(Math.PI - Math.abs(normalizedPhase));
+}
+
+function getCancellationTolerance() {
+  return levels[activeLevel].cancellationTolerance || 0.3;
 }
 
 function setActiveNode(node) {
@@ -1310,6 +1340,7 @@ function showGame() {
   gameScreen.hidden = false;
   experimentLevel.textContent = `SEQUENCE ${levels[activeLevel].number}`;
   experimentCopy.textContent = levels[activeLevel].description || defaultExperimentCopy;
+  phaseGoal.textContent = levels[activeLevel].phaseGoal || defaultPhaseGoal;
   phaseControl.value = "50";
   phaseValue.value = "50%";
   [
@@ -1370,7 +1401,7 @@ function showGame() {
     ? "Guided Laboratory ready — follow the three-step field guide."
     : activeLevel === 1
       ? "Multi-wave Array ready — route all three optical paths and watch for EMP warnings."
-      : "Balance both optical arms, align BS 01, then tune the filament.";
+      : "EMP Laboratory ready — watch the faster pulse cycle and align cancellation precisely.";
   gameMessage.classList.remove("success");
   resizeLabCanvas();
   drawMeter(Number(phaseControl.value));
@@ -1458,7 +1489,7 @@ phaseShift.addEventListener("input", () => {
 
 cancelButton.addEventListener("click", () => {
   const phaseError = getDestructivePhaseError();
-  if (phaseError > 0.3) {
+  if (phaseError > getCancellationTolerance()) {
     loseLife("Mistimed cancellation attempt.");
     return;
   }
