@@ -77,8 +77,8 @@
       <p class="dialog-intro">Bring the two light waves into phase to reveal a stable interference fringe.</p>
       <ol class="instruction-list">
         <li><span>01</span><div><b>Choose a level</b><p>Each sequence has a different filament resonance to find.</p></div></li>
-        <li><span>02</span><div><b>Tune the filament</b><p>Move the tension control and watch the live wave pattern change.</p></div></li>
-        <li><span>03</span><div><b>Lock the fringe</b><p>When the waves align, lock your reading to complete the experiment.</p></div></li>
+        <li><span>02</span><div><b>Guide the splitter</b><p>Use WASD or arrow keys, or click and drag the splitter into the center reticle.</p></div></li>
+        <li><span>03</span><div><b>Tune and lock</b><p>Adjust filament tension until the waves align, then lock the fringe.</p></div></li>
       </ol>
       <button class="play-button dialog-play" id="dialog-play" type="button">
         <span class="play-icon" aria-hidden="true"></span><span>GOT IT — LET'S GO</span><span class="button-arrow" aria-hidden="true">↗</span>
@@ -89,14 +89,15 @@
       <div class="experiment-panel">
         <p class="eyebrow"><span id="experiment-level">SEQUENCE 01</span><span class="eyebrow-line"></span> PHASE ALIGNMENT</p>
         <h2 id="experiment-title">Find the <em>fringe.</em></h2>
-        <p class="experiment-copy">Tune the filament until both light waves meet in phase.</p>
+        <p class="experiment-copy">Guide the splitter to the reticle, then tune the filament to align both waves.</p>
         <div class="lab-viewport">
-          <canvas id="lab-canvas" width="1200" height="520" role="img" aria-label="Perspective view of a vacuum-tube interferometer laboratory with illuminated wall channels and a glowing optical path">
+          <canvas id="lab-canvas" width="1200" height="520" role="application" tabindex="0" aria-describedby="splitter-controls" aria-label="Interactive vacuum-tube laboratory. Use WASD or arrow keys, or click and drag to move the wave splitter inside the glowing rails and into the center reticle.">
             A vacuum-tube laboratory with glowing optical equipment.
           </canvas>
           <div class="scene-hud scene-hud-top"><span>OBSERVATION BAY <b>// 07</b></span><span><i></i> VACUUM SEALED</span></div>
           <div class="scene-hud scene-hud-bottom"><span>OPTICAL BENCH</span><span>BEAM INTENSITY <b id="beam-intensity">50%</b></span></div>
         </div>
+        <p class="movement-hint" id="splitter-controls"><span>WASD / ARROWS</span> MOVE SPLITTER <span>·</span> CLICK + DRAG <span>·</span> ALIGN TO CENTER RETICLE</p>
         <div class="meter-wrap">
           <canvas id="interference-meter" width="640" height="180" aria-label="Interference pattern meter"></canvas>
           <div class="meter-labels"><span>OUT OF PHASE</span><span>IN PHASE</span><span>OUT OF PHASE</span></div>

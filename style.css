@@ -459,7 +459,26 @@ h2 { margin: 0; font-size: clamp(38px, 6vw, 58px); font-weight: 500; letter-spac
   background: #080e1b;
   box-shadow: inset 0 0 35px rgb(87 139 255 / 9%), 0 0 22px rgb(68 234 221 / 7%);
 }
-#lab-canvas { display: block; width: 100%; height: 100%; }
+#lab-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#lab-canvas:active, #lab-canvas.is-dragging { cursor: grabbing; }
+#lab-canvas:focus-visible { outline: 2px solid var(--mint); outline-offset: -3px; }
+.movement-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: -4px 0 16px;
+  color: #aab5ce;
+  font: 8px var(--mono);
+  letter-spacing: .08em;
+  line-height: 1.8;
+}
+.movement-hint span:first-child {
+  padding: 2px 5px;
+  border: 1px solid rgb(173 139 255 / 35%);
+  color: var(--violet);
+}
+.movement-hint span:not(:first-child) { color: var(--mint); }
 .scene-hud {
   position: absolute;
   right: 12px;
@@ -553,6 +572,7 @@ input[type="range"]::-moz-range-thumb {
   .scene-hud-top { top: 8px; }
   .scene-hud-bottom { bottom: 8px; }
   .lab-viewport { min-height: 160px; }
+  .movement-hint { gap: 5px; font-size: 7px; }
   .footer { font-size: 8px; }
 }
 @media (max-width: 390px) {
