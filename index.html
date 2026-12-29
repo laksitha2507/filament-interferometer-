@@ -56,7 +56,7 @@
             <div class="level-menu" id="level-menu" hidden>
               <p>SELECT SEQUENCE</p>
               <button class="level-option is-selected" type="button" data-level="0"><span>01</span><span>GUIDED LABORATORY</span><span>›</span></button>
-              <button class="level-option" type="button" data-level="1"><span>02</span><span>PHASE SHIFT</span><span>›</span></button>
+              <button class="level-option" type="button" data-level="1"><span>02</span><span>MULTI-WAVE ARRAY</span><span>›</span></button>
               <button class="level-option" type="button" data-level="2"><span>03</span><span>DEEP FIELD</span><span>›</span></button>
             </div>
           </div>
@@ -102,9 +102,9 @@
       <div class="experiment-panel">
         <p class="eyebrow"><span id="experiment-level">SEQUENCE 01</span><span class="eyebrow-line"></span> PHASE ALIGNMENT</p>
         <h2 id="experiment-title">Find the <em>fringe.</em></h2>
-        <p class="experiment-copy">Split the tungsten beam into two narrow channels. Route around each level's wall blocks, then balance both arms and align the returning waves.</p>
+        <p class="experiment-copy" id="experiment-copy">Split the tungsten beam into two narrow channels. Route around each level's wall blocks, then balance both arms and align the returning waves.</p>
         <aside class="tutorial-guide" id="tutorial-guide" aria-labelledby="tutorial-step-title" aria-live="polite" aria-atomic="true" hidden>
-          <div class="tutorial-guide-heading"><span>LEVEL 01 · FIELD GUIDE</span><span id="tutorial-step-number">01 / 03</span></div>
+          <div class="tutorial-guide-heading"><span id="tutorial-level-label">LEVEL 01 · FIELD GUIDE</span><span id="tutorial-step-number">01 / 03</span></div>
           <h3 id="tutorial-step-title">Split the incoming wave</h3>
           <p id="tutorial-step-copy"></p>
           <div class="tutorial-actions">
@@ -113,7 +113,7 @@
           </div>
         </aside>
         <div class="lab-viewport">
-          <canvas id="lab-canvas" width="1200" height="520" role="application" tabindex="0" aria-describedby="splitter-controls" aria-label="Interactive tungsten-glow interferometer with narrow channels, wall obstacles, two arm direction switches, periodic EMP warnings, and glass anodes that change color as they heat.">
+          <canvas id="lab-canvas" width="1200" height="520" role="application" tabindex="0" aria-describedby="splitter-controls" aria-label="Interactive tungsten-glow interferometer with narrow channels, wall obstacles, optical arm direction switches, periodic EMP warnings, and glass anodes that change color as they heat. Level 2 adds an extra branch path and switch.">
             A vacuum-tube laboratory with glowing optical equipment.
           </canvas>
           <div class="scene-hud scene-hud-top"><span>TUNGSTEN INTERFEROMETER <b>// 08</b></span><span class="run-hud"><span>TIME <b id="timer-value">02:00</b></span><span>LIVES <b id="lives-value">3</b></span><span>SCORE <b id="score-value">0000</b></span></span></div>
@@ -138,7 +138,7 @@
             <span class="wave-speed-heading"><span>PHASE SHIFT</span><output id="phase-shift-value" for="phase-shift">0°</output></span>
             <input id="phase-shift" type="range" min="-180" max="180" step="1" value="0" aria-label="Relative phase shift between optical arms">
           </label>
-          <div class="arm-switches" aria-label="Optical arm wave direction switches">
+          <div class="arm-switches" aria-label="Optical arm wave direction switches; Level 2 includes branch C">
             <button class="flow-switch upper-flow-switch" id="upper-flow-switch" type="button" aria-pressed="false">
               <span class="switch-track" aria-hidden="true"><i></i></span>
               <span>UPPER ARM</span><b class="flow-state">INACTIVE</b>
@@ -146,6 +146,10 @@
             <button class="flow-switch lower-flow-switch" id="lower-flow-switch" type="button" aria-pressed="false">
               <span class="switch-track" aria-hidden="true"><i></i></span>
               <span>LOWER ARM</span><b class="flow-state">INACTIVE</b>
+            </button>
+            <button class="flow-switch branch-flow-switch" id="branch-flow-switch" type="button" aria-pressed="false" hidden>
+              <span class="switch-track" aria-hidden="true"><i></i></span>
+              <span>BRANCH C</span><b class="flow-state">INACTIVE</b>
             </button>
           </div>
           <div class="emp-status" id="emp-status" role="status" aria-live="polite" aria-atomic="true">

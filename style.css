@@ -596,6 +596,9 @@ h2 { margin: 0; font-size: clamp(38px, 6vw, 58px); font-weight: 500; letter-spac
 .flow-switch[aria-pressed="true"] .switch-track i { left: 15px; }
 .flow-switch.lower-flow-switch .switch-track { border-color: rgb(173 139 255 / 55%); background: rgb(173 139 255 / 9%); }
 .flow-switch.lower-flow-switch .switch-track i { background: var(--violet); box-shadow: 0 0 8px var(--violet); }
+.flow-switch.branch-flow-switch .switch-track { border-color: rgb(255 200 121 / 55%); background: rgb(255 200 121 / 9%); }
+.flow-switch.branch-flow-switch .switch-track i { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.branch-flow-switch[hidden] { display: none; }
 .flow-switch b { color: var(--mint); font-weight: 400; }
 .lower-flow-switch b { color: var(--violet); }
 .flow-switch[aria-pressed="true"] b { color: var(--amber); }

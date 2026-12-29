@@ -9,6 +9,8 @@ const levelMenu = document.querySelector("#level-menu");
 const selectedLevelLabel = document.querySelector("#selected-level");
 const levelOptions = document.querySelectorAll(".level-option");
 const experimentLevel = document.querySelector("#experiment-level");
+const experimentCopy = document.querySelector("#experiment-copy");
+const defaultExperimentCopy = experimentCopy.textContent;
 const instructionsButton = document.querySelector("#instructions-button");
 const instructionsDialog = document.querySelector("#instructions-dialog");
 const closeInstructionsButton = document.querySelector("#close-instructions");
@@ -32,6 +34,7 @@ const gameOverMessage = document.querySelector("#game-over-message");
 const restartGameButton = document.querySelector("#restart-game-button");
 const returnTitleButton = document.querySelector("#return-title-button");
 const tutorialGuide = document.querySelector("#tutorial-guide");
+const tutorialLevelLabel = document.querySelector("#tutorial-level-label");
 const tutorialStepNumber = document.querySelector("#tutorial-step-number");
 const tutorialStepTitle = document.querySelector("#tutorial-step-title");
 const tutorialStepCopy = document.querySelector("#tutorial-step-copy");
@@ -47,6 +50,7 @@ const phaseShift = document.querySelector("#phase-shift");
 const phaseShiftValue = document.querySelector("#phase-shift-value");
 const upperFlowSwitch = document.querySelector("#upper-flow-switch");
 const lowerFlowSwitch = document.querySelector("#lower-flow-switch");
+const branchFlowSwitch = document.querySelector("#branch-flow-switch");
 const empStatus = document.querySelector("#emp-status");
 const empStatusMessage = document.querySelector("#emp-status-message");
 const empCountdown = document.querySelector("#emp-countdown");
@@ -189,7 +193,22 @@ const levels = [
     },
   },
   {
-    number: "02", name: "PHASE SHIFT", target: 34,
+    number: "02", name: "MULTI-WAVE ARRAY", target: 34,
+    description: "Route the cyan upper arm through BS 03 to create a third path. Steer MIRROR C, operate all three arm switches, and time your moves around EMP warnings.",
+    tutorial: [
+      {
+        title: "Split the upper arm again",
+        copy: "BS 03 forks the cyan upper arm into a second route. Drag the amber splitter and MIRROR C to inspect the branch path alongside the main arms.",
+      },
+      {
+        title: "Use the branch switch",
+        copy: "The BRANCH C switch reverses pulses on the extra path. Upper, lower, and branch switches can be operated independently.",
+      },
+      {
+        title: "Watch for EMP interference",
+        copy: "Using a switch arms the EMP cycle. The warning appears before the pulse; the most recently used switch locks briefly. Use the countdown to plan around it.",
+      },
+    ],
     layout: {
       walls: [
         { x: 0.58, blocks: [[0.14, 0.21], [0.35, 0.67], [0.82, 0.9]] },
@@ -197,8 +216,12 @@ const levels = [
         { x: 0.76, blocks: [[0.14, 0.2], [0.36, 0.63], [0.82, 0.9]] },
       ],
       upperIn: [
-        { x: 0.54, y: 0.52 }, { x: 0.54, y: 0.28 }, { x: 0.64, y: 0.28 }, { x: 0.64, y: 0.4 }, { x: 0.72, y: 0.4 },
+        { x: 0.54, y: 0.52 }, { x: 0.54, y: 0.28 }, { x: 0.64, y: 0.28 },
       ],
+      upperBranchMain: [{ x: 0.72, y: 0.4 }],
+      branchRoute: [{ x: 0.72, y: 0.7 }, { x: 0.76, y: 0.7 }],
+      branchSplitterBounds: { minX: 0.62, maxX: 0.655, minY: 0.36, maxY: 0.44 },
+      branchMirrorBounds: { minX: 0.69, maxX: 0.75, minY: 0.36, maxY: 0.44 },
       upperOut: [{ x: 0.76, y: 0.3 }],
       lowerIn: [
         { x: 0.54, y: 0.52 }, { x: 0.54, y: 0.76 }, { x: 0.64, y: 0.76 }, { x: 0.64, y: 0.63 }, { x: 0.72, y: 0.63 },
@@ -240,15 +263,19 @@ const splitter = { x: 0.5, y: 0.52, targetX: 0.5, targetY: 0.52 };
 const upperMirror = { x: 0.72, y: 0.3, targetX: 0.72, targetY: 0.3 };
 const lowerMirror = { x: 0.72, y: 0.74, targetX: 0.72, targetY: 0.74 };
 const recombiner = { x: 0.82, y: 0.52, targetX: 0.82, targetY: 0.52 };
+const branchSplitter = { x: 0.64, y: 0.4, targetX: 0.64, targetY: 0.4 };
+const branchMirror = { x: 0.72, y: 0.4, targetX: 0.72, targetY: 0.4 };
 const opticalNodes = [
   { node: splitter, label: "BS 01", type: "splitter", color: "#77f6e1", bounds: { minX: 0.38, maxX: 0.62, minY: 0.4, maxY: 0.64 } },
   { node: upperMirror, label: "MIRROR A", type: "mirror", color: "#ad8bff", bounds: { minX: 0.55, maxX: 0.77, minY: 0.2, maxY: 0.41 } },
   { node: lowerMirror, label: "MIRROR B", type: "mirror", color: "#ffc879", bounds: { minX: 0.55, maxX: 0.77, minY: 0.63, maxY: 0.83 } },
   { node: recombiner, label: "BS 02", type: "splitter", color: "#77f6e1", bounds: { minX: 0.75, maxX: 0.88, minY: 0.42, maxY: 0.62 } },
+  { node: branchSplitter, label: "BS 03", type: "splitter", color: "#ffc879", levelIndex: 1, bounds: { minX: 0.62, maxX: 0.655, minY: 0.36, maxY: 0.44 } },
+  { node: branchMirror, label: "MIRROR C", type: "mirror", color: "#ffc879", levelIndex: 1, bounds: { minX: 0.69, maxX: 0.75, minY: 0.36, maxY: 0.44 } },
 ];
 let activeNode = splitter;
 const channelPhases = [0, 0.23, 0.46, 0.69];
-const armWavePhases = { upper: 0.18, lower: 0.43 };
+const armWavePhases = { upper: 0.18, lower: 0.43, branch: 0.61 };
 const heldMovementKeys = new Set();
 let activeLevel = 0;
 let animationFrame = 0;
@@ -257,6 +284,7 @@ let sceneElapsed = 0;
 let pointerDragging = false;
 let upperArmReversed = false;
 let lowerArmReversed = false;
+let branchArmReversed = false;
 let lastUsedArm = null;
 let empCycleArmed = false;
 let empCycleElapsed = 0;
@@ -307,16 +335,17 @@ function getLaboratorySwitchAtPointer(event, rect) {
 }
 
 function syncArmSwitchState(arm) {
-  const reversed = arm === "upper" ? upperArmReversed : lowerArmReversed;
-  const control = arm === "upper" ? upperFlowSwitch : lowerFlowSwitch;
+  const reversed = arm === "upper" ? upperArmReversed : arm === "lower" ? lowerArmReversed : branchArmReversed;
+  const control = arm === "upper" ? upperFlowSwitch : arm === "lower" ? lowerFlowSwitch : branchFlowSwitch;
+  const armName = arm === "branch" ? "branch C" : `${arm} arm`;
   const locked = isEmpSwitchLocked(arm);
   control.setAttribute("aria-pressed", String(reversed));
   control.disabled = locked;
   control.setAttribute(
     "aria-label",
     locked
-      ? `${arm} arm wave direction switch locked by EMP for ${Math.ceil(empLockRemaining)} seconds`
-      : `Toggle ${arm} arm wave direction; currently ${reversed ? "reversed, active" : "forward, inactive"}`,
+      ? `${armName} wave direction switch locked by EMP for ${Math.ceil(empLockRemaining)} seconds`
+      : `Toggle ${armName} wave direction; currently ${reversed ? "reversed, active" : "forward, inactive"}`,
   );
   control.querySelector(".flow-state").textContent = locked
     ? `LOCKED ${Math.ceil(empLockRemaining)}s`
@@ -339,7 +368,7 @@ function updateEmpMonitor() {
     countdown = "--";
   } else if (empLockRemaining > 0) {
     state = "locked";
-    message = `${empLockedArm === "upper" ? "UPPER" : "LOWER"} ARM SWITCH LOCKED`;
+    message = `${empLockedArm === "branch" ? "BRANCH C" : empLockedArm.toUpperCase()} ${empLockedArm === "branch" ? "" : "ARM "}SWITCH LOCKED`;
     countdown = `${Math.ceil(empLockRemaining)}s`;
   } else if (empWarning) {
     state = "warning";
@@ -360,6 +389,7 @@ function updateEmpMonitor() {
   empCountdown.value = countdown;
   syncArmSwitchState("upper");
   syncArmSwitchState("lower");
+  syncArmSwitchState("branch");
 }
 
 function updateEmpPulse(delta) {
@@ -371,7 +401,8 @@ function updateEmpPulse(delta) {
   const cycleProgress = empCycleElapsed % EMP_INTERVAL;
   if (currentCycle > previousCycle && currentCycle > 0) {
     empLockedArm = lastUsedArm;
-    gameMessage.textContent = `EMP PULSE — ${empLockedArm === "upper" ? "UPPER" : "LOWER"} ARM SWITCH LOCKED.`;
+    const lockedName = empLockedArm === "branch" ? "BRANCH C" : `${empLockedArm.toUpperCase()} ARM`;
+    gameMessage.textContent = `EMP PULSE — ${lockedName} SWITCH LOCKED.`;
     gameMessage.classList.remove("success");
   }
 
@@ -472,7 +503,8 @@ function setArmWaveDirection(arm, reversed) {
     return;
   }
   if (arm === "upper") upperArmReversed = reversed;
-  else lowerArmReversed = reversed;
+  else if (arm === "lower") lowerArmReversed = reversed;
+  else branchArmReversed = reversed;
   lastUsedArm = arm;
   if (!empCycleArmed) {
     empCycleArmed = true;
@@ -480,14 +512,15 @@ function setArmWaveDirection(arm, reversed) {
   }
   syncArmSwitchState(arm);
   updateEmpMonitor();
-  gameMessage.textContent = `${arm === "upper" ? "Upper" : "Lower"} arm switch ${reversed ? "active — waves reversed." : "inactive — waves forward."}`;
+  const armName = arm === "branch" ? "Branch C" : `${arm[0].toUpperCase()}${arm.slice(1)} arm`;
+  gameMessage.textContent = `${armName} switch ${reversed ? "active — waves reversed." : "inactive — waves forward."}`;
   gameMessage.classList.remove("success");
   drawLabScene(Number(phaseControl.value), sceneElapsed);
   drawMeter(Number(phaseControl.value));
 }
 
 function toggleArmWaveDirection(arm) {
-  const reversed = arm === "upper" ? upperArmReversed : lowerArmReversed;
+  const reversed = arm === "upper" ? upperArmReversed : arm === "lower" ? lowerArmReversed : branchArmReversed;
   setArmWaveDirection(arm, !reversed);
 }
 
@@ -500,9 +533,16 @@ function measureArmDifference() {
   ) / width;
   const pathLength = (points) => points.slice(1).reduce((total, point, index) => total + distance(points[index], point), 0);
   const layout = levels[activeLevel].layout;
-  const upperLength = pathLength([splitter, ...layout.upperIn, upperMirror, ...layout.upperOut, recombiner]);
+  const upperPoints = [splitter, ...layout.upperIn];
+  if (layout.upperBranchMain) upperPoints.push(branchSplitter, ...layout.upperBranchMain);
+  upperPoints.push(upperMirror, ...layout.upperOut, recombiner);
+  const upperLength = pathLength(upperPoints);
   const lowerLength = pathLength([splitter, ...layout.lowerIn, lowerMirror, ...layout.lowerOut, recombiner]);
   return upperLength - lowerLength;
+}
+
+function getVisibleOpticalNodes() {
+  return opticalNodes.filter((item) => item.levelIndex === undefined || item.levelIndex === activeLevel);
 }
 
 function configureLevelNodeBounds() {
@@ -511,11 +551,16 @@ function configureLevelNodeBounds() {
   opticalNodes.find((item) => item.node === upperMirror).bounds = layout.upperMirrorBounds;
   opticalNodes.find((item) => item.node === lowerMirror).bounds = layout.lowerMirrorBounds;
   opticalNodes.find((item) => item.node === recombiner).bounds = layout.recombinerBounds;
+  if (layout.branchSplitterBounds) {
+    opticalNodes.find((item) => item.node === branchSplitter).bounds = layout.branchSplitterBounds;
+    opticalNodes.find((item) => item.node === branchMirror).bounds = layout.branchMirrorBounds;
+  }
 }
 
 function renderTutorialStep() {
   const steps = levels[activeLevel].tutorial;
   const step = steps[tutorialStepIndex];
+  tutorialLevelLabel.textContent = `LEVEL ${levels[activeLevel].number} · FIELD GUIDE`;
   tutorialStepNumber.textContent = `${String(tutorialStepIndex + 1).padStart(2, "0")} / ${String(steps.length).padStart(2, "0")}`;
   tutorialStepTitle.textContent = step.title;
   tutorialStepCopy.textContent = step.copy;
@@ -886,12 +931,23 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
 
   const source = { x: 0.205, y: 0.52 };
   const detector = { x: 0.875, y: 0.52 };
+  const upperArmPoints = [splitter, ...level.layout.upperIn];
+  if (level.layout.upperBranchMain) upperArmPoints.push(branchSplitter, ...level.layout.upperBranchMain);
+  upperArmPoints.push(upperMirror, ...level.layout.upperOut, recombiner);
   const opticalPaths = [
     { points: [source, splitter], color: "#ffc879", offset: 0 },
-    { points: [splitter, ...level.layout.upperIn, upperMirror, ...level.layout.upperOut, recombiner], color: "#77f6e1", offset: 0.18, arm: "upper" },
+    { points: upperArmPoints, color: "#77f6e1", offset: 0.18, arm: "upper" },
     { points: [splitter, ...level.layout.lowerIn, lowerMirror, ...level.layout.lowerOut, recombiner], color: "#ad8bff", offset: 0.43, arm: "lower" },
     { points: [recombiner, detector], color: beamColor, offset: 0.67, output: true },
   ];
+  if (level.layout.branchRoute) {
+    opticalPaths.splice(opticalPaths.length - 1, 0, {
+      points: [branchSplitter, branchMirror, ...level.layout.branchRoute, recombiner],
+      color: "#ffc879",
+      offset: armWavePhases.branch,
+      arm: "branch",
+    });
+  }
 
   opticalPaths.forEach(({ points, color, offset, arm, output }) => {
     const outputVisibility = output ? 0.02 + match * 0.98 : 1;
@@ -1039,7 +1095,7 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
     }
   }
 
-  opticalNodes.forEach(({ node, label, type, color }) => {
+  getVisibleOpticalNodes().forEach(({ node, label, type, color }) => {
     const x = node.x * w;
     const y = node.y * h;
     const radius = Math.max(8, w * 0.016);
@@ -1128,6 +1184,7 @@ function animateSplitter(timestamp) {
   });
   armWavePhases.upper = ((armWavePhases.upper + delta * speed * 0.32 * (upperArmReversed ? -1 : 1)) % 1 + 1) % 1;
   armWavePhases.lower = ((armWavePhases.lower + delta * speed * 0.32 * (lowerArmReversed ? -1 : 1)) % 1 + 1) % 1;
+  armWavePhases.branch = ((armWavePhases.branch + delta * speed * 0.32 * (branchArmReversed ? -1 : 1)) % 1 + 1) % 1;
 
   const right = heldMovementKeys.has("arrowright") || heldMovementKeys.has("d");
   const left = heldMovementKeys.has("arrowleft") || heldMovementKeys.has("a");
@@ -1141,7 +1198,7 @@ function animateSplitter(timestamp) {
   activeNode.targetY = constrain(activeNode.targetY + (yDirection / directionLength) * delta * 0.42, activeBounds.minY, activeBounds.maxY);
 
   const easing = 1 - Math.exp(-14 * delta);
-  opticalNodes.forEach(({ node }) => {
+  getVisibleOpticalNodes().forEach(({ node }) => {
     node.x += (node.targetX - node.x) * easing;
     node.y += (node.targetY - node.y) * easing;
   });
@@ -1194,7 +1251,7 @@ labCanvas.addEventListener("pointerdown", (event) => {
     labCanvas.focus();
     return;
   }
-  const nearestNode = opticalNodes
+  const nearestNode = getVisibleOpticalNodes()
     .map(({ node }) => ({
       node,
       distance: Math.hypot((node.x - pointerX) * rect.width, (node.y - pointerY) * rect.height),
@@ -1252,6 +1309,7 @@ function showGame() {
   titleScreen.hidden = true;
   gameScreen.hidden = false;
   experimentLevel.textContent = `SEQUENCE ${levels[activeLevel].number}`;
+  experimentCopy.textContent = levels[activeLevel].description || defaultExperimentCopy;
   phaseControl.value = "50";
   phaseValue.value = "50%";
   [
@@ -1259,6 +1317,8 @@ function showGame() {
     [upperMirror, 0.72, 0.3],
     [lowerMirror, 0.72, 0.74],
     [recombiner, 0.82, 0.52],
+    [branchSplitter, 0.64, 0.4],
+    [branchMirror, 0.72, 0.4],
   ].forEach(([node, x, y]) => {
     node.x = x;
     node.y = y;
@@ -1271,6 +1331,8 @@ function showGame() {
   phaseShiftValue.value = "0°";
   upperArmReversed = false;
   lowerArmReversed = false;
+  branchArmReversed = false;
+  branchFlowSwitch.hidden = activeLevel !== 1;
   lastUsedArm = null;
   empCycleArmed = false;
   empCycleElapsed = 0;
@@ -1293,18 +1355,22 @@ function showGame() {
   startTutorial();
   syncArmSwitchState("upper");
   syncArmSwitchState("lower");
+  syncArmSwitchState("branch");
   updateEmpMonitor();
   updateAnodeMonitor();
   armWavePhases.upper = 0.18;
   armWavePhases.lower = 0.43;
+  armWavePhases.branch = 0.61;
   sceneElapsed = 0;
   channelPhases[0] = 0;
   channelPhases[1] = 0.23;
   channelPhases[2] = 0.46;
   channelPhases[3] = 0.69;
-  gameMessage.textContent = levels[activeLevel].tutorial
+  gameMessage.textContent = activeLevel === 0
     ? "Guided Laboratory ready — follow the three-step field guide."
-    : "Balance both optical arms, align BS 01, then tune the filament.";
+    : activeLevel === 1
+      ? "Multi-wave Array ready — route all three optical paths and watch for EMP warnings."
+      : "Balance both optical arms, align BS 01, then tune the filament.";
   gameMessage.classList.remove("success");
   resizeLabCanvas();
   drawMeter(Number(phaseControl.value));
@@ -1416,6 +1482,10 @@ upperFlowSwitch.addEventListener("click", () => {
 
 lowerFlowSwitch.addEventListener("click", () => {
   toggleArmWaveDirection("lower");
+});
+
+branchFlowSwitch.addEventListener("click", () => {
+  toggleArmWaveDirection("branch");
 });
 
 phaseControl.addEventListener("input", () => {
