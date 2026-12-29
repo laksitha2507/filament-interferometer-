@@ -3,6 +3,7 @@ const gameScreen = document.querySelector("#game-screen");
 const playButton = document.querySelector("#play-button");
 const backButton = document.querySelector("#back-button");
 const lockButton = document.querySelector("#lock-button");
+const cancelButton = document.querySelector("#cancel-button");
 const levelButton = document.querySelector("#level-button");
 const levelMenu = document.querySelector("#level-menu");
 const selectedLevelLabel = document.querySelector("#selected-level");
@@ -21,7 +22,9 @@ const labCanvas = document.querySelector("#lab-canvas");
 const labViewport = document.querySelector(".lab-viewport");
 const labContext = labCanvas.getContext("2d");
 const beamIntensity = document.querySelector("#beam-intensity");
+const scoreValue = document.querySelector("#score-value");
 const pathDifferenceDisplay = document.querySelector("#path-difference");
+const phaseDifferenceDisplay = document.querySelector("#phase-difference");
 const selectedNodeLabel = document.querySelector("#selected-node-label");
 const waveDirection = document.querySelector("#wave-direction");
 const waveSpeed = document.querySelector("#wave-speed");
@@ -57,6 +60,9 @@ let sceneElapsed = 0;
 let pointerDragging = false;
 let upperArmReversed = false;
 let lowerArmReversed = false;
+let score = 0;
+let cancellationAwarded = false;
+let cancellationRipple = null;
 
 function measureArmDifference() {
   const width = Math.max(labViewport.clientWidth, 1);
@@ -74,6 +80,12 @@ function calculatePhaseError(value, targetPhase) {
   return ((value - targetPhase) / 100) * Math.PI * 2
     + measureArmDifference() * Math.PI * 4
     + Number(phaseShift.value) * Math.PI / 180;
+}
+
+function getDestructivePhaseError() {
+  const phaseError = calculatePhaseError(Number(phaseControl.value), levels[activeLevel].target);
+  const normalizedPhase = Math.atan2(Math.sin(phaseError), Math.cos(phaseError));
+  return Math.abs(Math.PI - Math.abs(normalizedPhase));
 }
 
 function setActiveNode(node) {
@@ -117,7 +129,7 @@ function drawMeter(value, targetPhase = levels[activeLevel].target) {
     context.stroke();
   }
 
-  const combinedAmplitude = Math.max(4, amplitude * match);
+  const combinedAmplitude = amplitude * match;
   context.beginPath();
   context.lineWidth = 2.5;
   context.strokeStyle = "#91e8cb";
@@ -165,6 +177,8 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
   beamIntensity.textContent = `${Math.round(match * 100)}%`;
   const pathDifference = measureArmDifference();
   pathDifferenceDisplay.textContent = `${pathDifference >= 0 ? "+" : ""}${pathDifference.toFixed(3)}`;
+  const phaseDegrees = Math.round(((phaseError % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2)) * 180 / Math.PI) % 360;
+  phaseDifferenceDisplay.textContent = `${phaseDegrees}°`;
   ctx.clearRect(0, 0, w, h);
 
   const wallGradient = ctx.createLinearGradient(0, 0, 0, h);
@@ -392,12 +406,13 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
     { points: [source, splitter], color: "#ffc879", offset: 0 },
     { points: [splitter, upperMirror, recombiner], color: "#77f6e1", offset: 0.18, arm: "upper" },
     { points: [splitter, lowerMirror, recombiner], color: "#ad8bff", offset: 0.43, arm: "lower" },
-    { points: [recombiner, detector], color: beamColor, offset: 0.67 },
+    { points: [recombiner, detector], color: beamColor, offset: 0.67, output: true },
   ];
 
-  opticalPaths.forEach(({ points, color, offset, arm }) => {
+  opticalPaths.forEach(({ points, color, offset, arm, output }) => {
+    const outputVisibility = output ? 0.02 + match * 0.98 : 1;
     ctx.save();
-    ctx.globalAlpha = 0.3 + match * 0.58;
+    ctx.globalAlpha = (0.3 + match * 0.58) * outputVisibility;
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.5 + match * 1.5;
     ctx.shadowColor = color;
@@ -430,7 +445,7 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
       const pulseY = segment.start.y + (segment.end.y - segment.start.y) * localProgress;
       const radius = Math.max(3, w * 0.007);
       ctx.save();
-      ctx.globalAlpha = 0.55 + match * 0.45;
+      ctx.globalAlpha = (0.55 + match * 0.45) * outputVisibility;
       ctx.shadowColor = color;
       ctx.shadowBlur = 15;
       ctx.fillStyle = color;
@@ -440,6 +455,28 @@ function drawLabScene(tension = Number(phaseControl.value), elapsed = sceneElaps
       ctx.restore();
     });
   });
+
+  if (cancellationRipple) {
+    const progress = (performance.now() - cancellationRipple.startedAt) / cancellationRipple.duration;
+    if (progress >= 1) {
+      cancellationRipple = null;
+    } else {
+      [0, 0.34, 0.68].forEach((offset) => {
+        const ringProgress = Math.max(0, Math.min(1, (progress - offset * 0.22) / (1 - offset * 0.22)));
+        const radius = w * (0.015 + ringProgress * 0.23);
+        ctx.save();
+        ctx.globalAlpha = (1 - ringProgress) * 0.8;
+        ctx.strokeStyle = ringProgress < 0.5 ? "#fff0c8" : "#77f6e1";
+        ctx.lineWidth = 2 - ringProgress;
+        ctx.shadowColor = "#ffc879";
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(recombiner.x * w, recombiner.y * h, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+  }
 
   opticalNodes.forEach(({ node, label, type, color }) => {
     const x = node.x * w;
@@ -540,6 +577,7 @@ function animateSplitter(timestamp) {
     node.x += (node.targetX - node.x) * easing;
     node.y += (node.targetY - node.y) * easing;
   });
+  if (cancellationAwarded && getDestructivePhaseError() > 0.45) cancellationAwarded = false;
   drawLabScene(Number(phaseControl.value), sceneElapsed);
   drawMeter(Number(phaseControl.value));
 
@@ -647,6 +685,10 @@ function showGame() {
   phaseShiftValue.value = "0°";
   upperArmReversed = false;
   lowerArmReversed = false;
+  score = 0;
+  scoreValue.textContent = "0000";
+  cancellationAwarded = false;
+  cancellationRipple = null;
   upperFlowSwitch.setAttribute("aria-pressed", "false");
   lowerFlowSwitch.setAttribute("aria-pressed", "false");
   upperFlowSwitch.querySelector(".flow-state").textContent = "FORWARD";
@@ -719,6 +761,28 @@ phaseShift.addEventListener("input", () => {
   phaseShiftValue.value = `${Number(phaseShift.value)}°`;
   drawLabScene(Number(phaseControl.value), sceneElapsed);
   drawMeter(Number(phaseControl.value));
+});
+
+cancelButton.addEventListener("click", () => {
+  const phaseError = getDestructivePhaseError();
+  if (phaseError > 0.3) {
+    gameMessage.textContent = "Set the returning waves to opposite phase before triggering cancellation.";
+    gameMessage.classList.remove("success");
+    return;
+  }
+  if (cancellationAwarded) {
+    gameMessage.textContent = "This wave pair was already cancelled. Shift phase away, then align it again.";
+    gameMessage.classList.remove("success");
+    return;
+  }
+
+  cancellationAwarded = true;
+  cancellationRipple = { startedAt: performance.now(), duration: 1100 };
+  score += 100;
+  scoreValue.textContent = String(score).padStart(4, "0");
+  gameMessage.textContent = "RIPPLE CANCELLED — +100 POINTS.";
+  gameMessage.classList.add("success");
+  drawLabScene(Number(phaseControl.value), sceneElapsed);
 });
 
 upperFlowSwitch.addEventListener("click", () => {
